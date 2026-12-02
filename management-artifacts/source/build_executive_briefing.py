@@ -850,19 +850,19 @@ header(
     tsize=20.0,
 )
 fd_rows = [
-    ("1. Global DNS (GTM)", "Node: 0–3s\nSite: ~1–3m + App", "Automated", "Dual-site DNS; zone-pinned probers; separate ext/int VIP L7 checks; 30s TTL; upgrade DNS first", "Client: respect DNS TTLs & re-resolve on error • Server: own & version /health/ready contract"),
-    ("2. Network & Edge FW", "Link/peer: 0–10s\nEdge: ~1–3m + App", "Automated", "2×2 HA edge FWs; dual-homed LACP LAGs (no STP); align FW idle timeouts above app pings & keep-alives", "Client: auto retry + jitter & WebSocket reconnect (no manual restart) • Server: tolerate brief drops"),
-    ("3. Tenant Load Bal HA", "1 peer: ~3s + App\nBoth: ~1–3m + App", "Auto (HA / Site)\nManual if no remote", "Redundant HA; stop TCP false-greens; fast dead-socket reject; multi-IP Source NAT + XFF + cert auto-renew", "Client: auto reconnect dropped sockets • Server: idempotent writes on resets; read trusted XFF"),
-    ("4. WAF Pool (AWAF)", "1–2 WAFs: 0–16s\nTier: ~16s Remote", "Auto (Pool/Borrow)\nManual 403 bypass", "Shared 6-WAF or Dedicated 3-WAF; config-as-code (AS3); remote logs + auto rebuild; 1-node canary", "Client: auto WS reconnect (no WAF mirror reliance) • Server: co-own canary & 403 synthetic checks"),
-    ("5. Int. FW & Cloud FW", "Int FW: ~3–10s\nCFW: TBD (Slide 10)", "Auto HA / Site\n(if no false-green)", "Separate internal VIP health from external; L7 probes MUST cross logical CFW (remote WAF cannot bypass CFW)", "Server: expose lightweight /health/ready behind Cloud FW so outage triggers automatic site steering"),
-    ("6. Cloud ELB / Ingress", "Target / HA / Loss:\nTBD (Slide 10)", "Automated\n(measure T10)", "Own single stateful app-node sticky cookie; inject XFF & X-Correlation-ID if terminating TLS; Slow Start + drain", "Server: expose Pod/VM readiness & graceful shutdown hooks (HTTP 503 / drain) for zero-downtime deploys"),
-    ("7. K8s / VM & Deps", "Pod/Node/VM: TBD\nApp B1: ~5–16s B2", "Auto (Local/B2)\nManual DB/Storage", "Enforce multi-node K8s & multi-host VM anti-affinity; stable App B VIP + pre-approved Site 1→2 fallback", "Server: PDB + preStop drain; split critical vs optional deps; circuit breakers; external sessions; rolling DB"),
-    ("8. Whole Site / DR", "Tier 1: ~1–3m+App\nTier 2: mins–hrs", "Auto (Tier 1 Act/Act)\nManual (Tier 2 DR)", "Size Site 2 LB/WAF, Source NAT, Cloud FW & ELB for 100% 4-tenant DR surge; sync policies & certs", "Client: re-resolve cleanly • Server: replicate state & automate startup/DB failover for Tier 1 99.95%"),
+    ("1. Global DNS (GTM)\nDNS peer conditional; shared answer at risk", "Node: 0–3s\nSite: ~1–3m + App", "Automated", "Dual-site DNS; zone-pinned probers; separate ext/int VIP L7 checks; 30s TTL; upgrade DNS first", "Client: respect DNS TTLs & re-resolve on error • Server: own & version /health/ready contract"),
+    ("2. Network & Edge FW\nPeer conditional; pair loss may exceed 25%", "Link/peer: 0–10s\nEdge: ~1–3m + App", "Automated", "2×2 HA edge FWs; dual-homed LACP LAGs (no STP); align FW idle timeouts above app pings & keep-alives", "Client: auto retry + jitter & WebSocket reconnect (no manual restart) • Server: tolerate brief drops"),
+    ("3. Tenant Load Bal HA\nPeer conditional; active VIP at risk", "1 peer: ~3s + App\nBoth: ~1–3m + App", "Auto (HA / Site)\nManual if no remote", "Redundant HA; stop TCP false-greens; fast dead-socket reject; multi-IP Source NAT + XFF + cert auto-renew", "Client: auto reconnect dropped sockets • Server: idempotent writes on resets; read trusted XFF"),
+    ("4. WAF Pool (AWAF)\nUpgrade conditional; 1 of 3 hosts ~33%", "1–2 WAFs: 0–16s\nTier: ~16s Remote", "Auto (Pool/Borrow)\nManual 403 bypass", "Shared 6-WAF or Dedicated 3-WAF; config-as-code (AS3); remote logs + auto rebuild; 1-node canary", "Client: auto WS reconnect (no WAF mirror reliance) • Server: co-own canary & 403 synthetic checks"),
+    ("5. Int. FW & Cloud FW\nInternal path at risk; CFW HA unverified", "Int FW: ~3–10s\nCFW: TBD (Slide 10)", "Auto HA / Site\n(if no false-green)", "Separate internal VIP health from external; L7 probes MUST cross logical CFW (remote WAF cannot bypass CFW)", "Server: expose lightweight /health/ready behind Cloud FW so outage triggers automatic site steering"),
+    ("6. Cloud ELB / Ingress\nDrain conditional; ELB HA unverified", "Target / HA / Loss:\nTBD (Slide 10)", "Automated\n(measure T10)", "Own single stateful app-node sticky cookie; inject XFF & X-Correlation-ID if terminating TLS; Slow Start + drain", "Server: expose Pod/VM readiness & graceful shutdown hooks (HTTP 503 / drain) for zero-downtime deploys"),
+    ("7. K8s / VM & Deps\nDrain conditional; worker / host at risk", "Pod/Node/VM: TBD\nApp B1: ~5–16s B2", "Auto (Local/B2)\nManual DB/Storage", "Enforce multi-node K8s & multi-host VM anti-affinity; stable App B VIP + pre-approved Site 1→2 fallback", "Server: PDB + preStop drain; split critical vs optional deps; circuit breakers; external sessions; rolling DB"),
+    ("8. Whole Site / DR\nShared dependency or site loss at risk", "Tier 1: ~1–3m+App\nTier 2: mins–hrs", "Auto (Tier 1 Act/Act)\nManual (Tier 2 DR)", "Size Site 2 LB/WAF, Source NAT, Cloud FW & ELB for 100% 4-tenant DR surge; sync policies & certs", "Client: re-resolve cleanly • Server: replicate state & automate startup/DB failover for Tier 1 99.95%"),
 ]
 # y=1.24, headh=0.38, 8 rows * 0.56 = 4.48 => ends at y=6.10 (clean gap before banner at y=6.18!)
 simple_table(
     s,
-    ["Fault Domain", "Longest Outage", "Auto / Manual", "Infrastructure Obligations", "Application Obligations (Client Auto / Server Auto)"],
+    ["Layer / 25% assessment", "Longest Outage", "Auto / Manual", "Infrastructure Obligations", "Application Obligations (Client Auto / Server Auto)"],
     fd_rows,
     0.38,
     1.24,
@@ -874,7 +874,7 @@ simple_table(
 )
 add_text(
     s,
-    "Warning: Poorly architected clients (forcing manual user refresh/re-login), manual Tier-2 server/DB DR, expired TLS certs, or unmonitored WAF 403 blocks turn seconds-scale infra failovers into minutes-to-hours outages.",
+    "Example: 600 local users, six virtual WAFs on three hosts, evenly spread. One instance serves 100 (17%). One host serves 200 (33%). The limit is 150 disrupted users. Test the upgrade and host loss separately.",
     0.38,
     6.18,
     12.57,

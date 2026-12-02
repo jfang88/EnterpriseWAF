@@ -28,6 +28,8 @@ Apply the same failure scenarios to each candidate WAF topology without changing
 | **S1 / S1+2** | Tenant LTM HA pairs → shared active WAF pool (`4`/site base; **`4 + 2 = 6`/site in `S1+2`**) | **`S1+2` preferred shared target:** `+2` nodes absorb rolling upgrade + single-SSD `r2800` outage + 1-node canary (cap users per tenant/site); full `24 GB` RAM @ `20 × r2800` (needs Parent/Child policy & canary gates) |
 | **S2** | Shared LTM + shared WAF (Out of Scope comparison) | Fails ≤ 25% impact cap for a common change disrupting every local user of a tenant |
 
+For layer-by-layer results, including virtual WAF upgrades and physical host loss, see the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule).
+
 **Common site rule:** `W1-3`, `W1-2`, `W2`, `W3`, and `S1`/`S1+2` use symmetric WAF topologies across both sites. `W4` is deliberately asymmetric. Confirmed target hardware is **F5 rSeries `r2800` pizza boxes only** (`F5OS-A 1.8.0+`, max 2 tenants/box, single 480 GB NVMe SSD / no RAID-1, no FPGA, no STP — dual-homed LACP LAGs required).
 
 Cross-site dataplane routing is evaluated separately as:

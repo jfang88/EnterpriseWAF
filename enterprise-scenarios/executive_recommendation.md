@@ -257,6 +257,8 @@ Preferred outcome:
 
 The ratings below are **architectural potential**, not measured SLAs. Full per-variant pros/cons are in [deployment_options_resilience_summary.md §8.7](./deployment_options_resilience_summary.md#87-topology-variant-scorecard-25-impact-9995-longest-outage-automanual--proscons) and per-fault-domain Infra vs. App obligations are in [future_architecture_improvements.md §15C](./future_architecture_improvements.md#15c-joint-responsibility--fault-domain-recovery-matrix-infrastructure-vs-application-per-layer).
 
+For layer-by-layer results, including virtual WAF upgrades and physical host loss, see the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule).
+
 | Option | ≤ 25% of active users per tenant per site | Maintenance + 2nd Failure (`4/yr`) | Longest Expected Outage / Recovery | Auto vs. Manual | 99.95% Potential | Executive View |
 |---|---|---|---|---|---|---|
 | **Dedicated `W1-3` (3 WAF/tenant/site)** | Conditional. One of three equal WAFs carries ~33% of local connections. Test user disruption and gate canaries by user cohort. | **Excellent** — drain 1 WAF and retain 2 (`N-2`) | 1–2 WAFs: **0s–16s + `T6`** (`R0`/`R1`); full tier: **~16s (`X2A`)** or **~46–150s (`R3`)**; Site DR: **`R3`/`R4`** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** only for warm DR (`T5`) / rollback | **Very Strong** | Best strict isolation option (`20 r2800`s if 2-tenant F5OS fits `12 GB` RAM) |

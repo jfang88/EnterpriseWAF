@@ -489,6 +489,8 @@ This is device-efficient, but the cluster is a common multi-tenant failure domai
 
 ## 8.7 Topology variant scorecard: 25% impact, 99.95%, longest outage, auto/manual & pros/cons
 
+For layer-by-layer results, including virtual WAF upgrades and physical host loss, see the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule).
+
 | Topology Variant | ≤ 25% of active users per tenant per site | 99.95% (4 changes/yr, mgmt+unmgmt) | Longest Expected Outage / Recovery | Auto vs. Manual | Pros & Cons |
 |---|---|---|---|---|---|
 | **`W1-3` (LTM HA → 3 WAF/tenant/site)** | Conditional. One of three equal WAFs carries ~33% of local connections. Test user disruption and gate canaries by user cohort. | **Very Strong** — drains 1 WAF while retaining 2 active (`N-2` rolling + fault) | 1 WAF: **0s–16s + `T6`** (`R0`/`R1`). Maint + 2nd fault: **0s–16s + `T6`** (`R1` degraded). Full tenant WAF tier: **~16s + `T6`** (`X2A`) or **~46–150s + `T6`** (`R3`). Site DR: **`R3`/`R4` (`T5`)** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** only for warm-DR (`T5`) or bad-policy rollback | **Pros:** cleanest blast radius, best dedicated maintenance/canary margin, full `24 GB` RAM/box. **Cons:** highest appliance count (40 units unless 2-tenant `r2800` fits `12 GB`). |

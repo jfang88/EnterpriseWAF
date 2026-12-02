@@ -71,3 +71,5 @@ All Huawei on-premises values remain **`TBD`** until measured under representati
 ## User-impact acceptance per tenant per site
 
 For each event, no more than **25% of the active users of any one tenant at any one site** may experience disruption. Evaluate each tenant and site independently. For each cohort, record active users, distinct disrupted users, the percentage, event window and recovery time. Exercise node loss at peak, a rolling drain, a second fault during maintenance, and a staged policy change. Include stateful transactions and WebSocket clients. Record untested outcomes as unverified.
+
+Use the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule) to record separate results for member maintenance, physical host loss, and shared policy or service failure at each layer.

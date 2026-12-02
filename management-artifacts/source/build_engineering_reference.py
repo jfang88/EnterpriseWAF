@@ -921,56 +921,56 @@ title(
 )
 fd_rows = [
     (
-        "1. DNS / BIG-IP GTM\n(H3 / H4)",
+        "1. DNS / BIG-IP GTM\nDNS peer conditional; shared answer at risk",
         "Node: 0–3s\nSite: ~46–150s+T6a/b",
         "Automated\n(R1 / R3)",
         "Dual-site GTM; Specific Prober Pools (K08433560); NAT Translation maps (K14707); separate ext/int wide-IPs; 30s TTL; upgrade GTM first",
         "T6a: respect DNS TTLs (no infinite JVM/pool IP pinning) & re-resolve on socket error; T6b: own & version /health/ready contract",
     ),
     (
-        "2. Network & Edge FW\n(H1)",
+        "2. Network & Edge FW\nPeer conditional; pair loss may exceed 25%",
         "Link/peer: 0–10s+T6a\nFull edge: ~46–150s",
         "Automated\n(R0/R1 / R3)",
         "2×2 HA edge FW pairs/tenant; dual-homed F5OS-A LACP LAGs (no STP on r2800, K000152319); FW idle timeouts > LTM/ELB keep-alives & WS ping",
         "T6a: client retry with backoff/jitter (AT1/AT2); WebSocket ping & reconnect/replay (AT3) so brief drops do not force manual refresh",
     ),
     (
-        "3. Tenant LTM HA Pair\n(H1 / H2)",
+        "3. Tenant LTM HA Pair\nPeer conditional; active VIP at risk",
         "1 peer: ~3s (T1)+T6a\nBoth: ~46–150s+T6a/b",
         "Auto (R1/R3)\nManual if no X2B",
         "Redundant TMM+mgmt HA; MAC masq; VS Immediate Action=Reject (K40554304); Action=Reject; OneConnect+CARP (no WS); SNAT Pool + XFF strip/inject",
         "T6a: reconnect dropped sockets (AT3/AT2) without manual user re-login; T6b: idempotent writes on HA resets; read trusted XFF position",
     ),
     (
-        "4. WAF Tier (AWAF)\n(H2 / r2800)",
+        "4. WAF Tier (AWAF)\nUpgrade conditional; 1 of 3 hosts ~33%",
         "1–2 WAF: 0–16s+T6a\nTier: ~16s X2A / R3",
         "Auto (R0–R3)\nManual T5 rollback",
         "Size S1+2 or W1-3 (single-SSD/host-reboot safety); remote HSL + cloud-init; Trust XFF (K4816); pass ELB sticky cookies; canary ≤25% of each tenant/site cohort",
         "Co-own canary policy sign-off (7-day staging, K82512024); never rely on AWAF mirroring for AT3 WS; T6a handles socket reconnect cleanly",
     ),
     (
-        "5. Internal FW & CFW\n(H4 / T9)",
+        "5. Internal FW & CFW\nInternal path at risk; CFW HA unverified",
         "Int FW: ~3–10s\nCFW: TBD (T9, S17)",
         "Auto HA / R3\n(unbounded if green!)",
         "Separate int-VIP (H4) from ext-VIP (H3); L7 probes MUST cross logical CFW→ELB→App (no T9C false-green); X2A cannot bypass CFW",
         "T6b: expose lightweight /health/ready behind CFW so local CFW outage triggers automatic steering; tolerate site failover on CFW loss",
     ),
     (
-        "6. Cloud ELB / Ingress\n(H2 / T10)",
+        "6. Cloud ELB / Ingress\nDrain conditional; ELB HA unverified",
         "Target/HA: TBD (T10)\nFull ELB: ~46–150s",
         "Automated\n(measure T10a/b/c)",
         "Own single AT2 app-node sticky cookie; inject/append own XFF if terminating TLS (preserve upstream XFF); Slow Start + graceful drain",
         "T6b: implement Pod/VM readiness & preStop drain hooks (Receive Disable / HTTP 503) so rolling app updates stay R0/R1",
     ),
     (
-        "7. K8s / VM & Deps\n(App A/D→B→C, T11–12)",
+        "7. K8s / VM & Deps\nDrain conditional; worker / host at risk",
         "Pod/Node/VM: TBD\nApp B1: ~5–16s XD1",
         "Auto (T11/12 / XD1)\nManual T5 DB/Storage",
         "Enforce K8s worker & VM host anti-affinity; stable App B VIP (H5) with Action=Reject (K15095) + pre-approved B1→B2 rules (XD1)",
         "T6b: PDB + preStop; split critical vs optional deps in /health/ready, circuit breakers, external session store (AT2), rolling DB updates",
     ),
     (
-        "8. Whole Site / DR\n(X2C)",
+        "8. Whole Site / DR\nShared dependency or site loss at risk",
         "Act/Act: ~46–150s+T6\nPassive: mins–hrs T5",
         "Auto (R3 Act/Act)\nManual (R4 Passive)",
         "Size Site 2 r2800 LTM/WAF (S1+2 or W1-3), SNAT Pools, CFW & ELB for 100% 4-tenant DR surge; keep policies & certs synced",
@@ -981,7 +981,7 @@ fd_rows = [
 simple_table(
     s,
     [
-        "Fault Domain / Layer",
+        "Layer / 25% assessment",
         "Longest Outage",
         "Auto / Manual",
         "Specific Infrastructure Obligations",
