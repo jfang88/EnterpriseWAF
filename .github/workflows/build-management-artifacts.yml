@@ -59,19 +59,19 @@ jobs:
             management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
             management-artifacts/diagrams/EnterpriseWAF_Architecture_Planes
           pdftoppm -png -r 150 -f 4 -singlefile \
-            management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
+            management-artifacts/EnterpriseWAF_Executive_Briefing.pdf \
             management-artifacts/diagrams/EnterpriseWAF_End_to_End_Topology
           pdftoppm -png -r 150 -f 5 -singlefile \
-            management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
+            management-artifacts/EnterpriseWAF_Executive_Briefing.pdf \
             management-artifacts/diagrams/EnterpriseWAF_Target_Health_Monitoring
-          pdftoppm -png -r 150 -f 6 -singlefile \
+          pdftoppm -png -r 150 -f 4 -singlefile \
             management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
             management-artifacts/diagrams/EnterpriseWAF_Health_Check_Placement
-          pdftoppm -png -r 150 -f 7 -singlefile \
+          pdftoppm -png -r 150 -f 5 -singlefile \
             management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
             management-artifacts/diagrams/GTM_Health_and_Convergence
-          pdftoppm -png -r 150 -f 9 -singlefile \
-            management-artifacts/EnterpriseWAF_Engineering_Reference.pdf \
+          pdftoppm -png -r 150 -f 6 -singlefile \
+            management-artifacts/EnterpriseWAF_Executive_Briefing.pdf \
             management-artifacts/diagrams/EnterpriseWAF_Topology_Options
 
       - name: Commit generated artifacts

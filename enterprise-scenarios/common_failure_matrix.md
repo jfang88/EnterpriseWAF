@@ -56,7 +56,10 @@ These are modelling categories, not guaranteed SLAs. Measure end-to-end RTO as:
 | **T6b — server-side application & state recovery** | **Automated (seconds to ~1–2 min):** externalized/replicated session lookup, DB/service connection-pool reset, Pod/VM warmup, idempotent transaction reconciliation (vs. `T5` manual startup/DB) |
 | **T7 — failback** | controlled restoration to preferred device/site; auto-failback delay is configurable (~60s default if enabled; prefer controlled failback) |
 | **T8 — DNS/cache/connection behavior** | behavior modifier rather than a fixed duration: cached DNS, existing TCP/WebSocket and application connection pools recover differently |
-| **T9 — CFW recovery** | platform/cloud firewall HA/context recovery; product/configuration specific and must be measured; full-context failure forces `T4`/`T5`/`T6a`/`T6b` (and cannot be bypassed by `X2A`) |
+| **T9 — CFW recovery** | platform/cloud firewall HA/context recovery (`T9A` HA, `T9B` local path loss, `T9C` false-green/2-site common-mode); Huawei Cloud `TBD / measure`; full-context failure forces `T4`/`T5`/`T6a`/`T6b` (and cannot be bypassed by `X2A`) |
+| **T10 — Cloud ELB / Ingress recovery** | Huawei Private Cloud `TBD / measure`: `T10a` backend member eject, `T10b` ELB instance HA/VIP takeover, `T10c` entire local ELB service loss (triggers `R3` site move only if `H3`/`H4` L7 probes cross ELB) |
+| **T11 — Kubernetes Pod & worker recovery** | Huawei Private Cloud `TBD / measure`: `T11a` single Pod crash/rolling deploy, `T11b` worker-node loss/eviction/reschedule (separate service vs. redundancy restoration), `T11c` Ingress/CNI/control-plane/storage loss |
+| **T12 — VM & hypervisor recovery** | Huawei Private Cloud `TBD / measure`: `T12a` guest/VM crash behind ELB, `T12b` hypervisor host HA restart/boot/storage/warmup (separate service vs. redundancy restoration), `T12c` shared cluster/storage or manual `T5` rebuild |
 
 ## 2.1 Validated numeric planning windows
 

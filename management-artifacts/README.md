@@ -4,13 +4,13 @@ This directory contains the current, version-controlled management outputs deriv
 
 # Stable filenames
 
-- **Primary Presentation Deck:** [EnterpriseWAF_Executive_Briefing.pptx](./EnterpriseWAF_Executive_Briefing.pptx) ([PDF](./EnterpriseWAF_Executive_Briefing.pdf)) — **10-slide Executive Briefing & Tech-Lead Discussion** written in plain English (3 executive theme slides + 7 tech-lead discussion slides including private-cloud CFW/ELB/Kubernetes/VM recovery placeholders; `r2800` specs, F5 KBs, RACI, and `T1`–`T12` details in PowerPoint Speaker Notes)
-- **Engineering Reference Appendix:** [EnterpriseWAF_Engineering_Reference.pptx](./EnterpriseWAF_Engineering_Reference.pptx) ([PDF](./EnterpriseWAF_Engineering_Reference.pdf)) — **18-slide Engineering Reference Appendix** (full on-slide technical tables, architecture planes, GTM convergence, App B cascade, cross-site patterns, `T1`–`T12` timing shorthand, Appendix B private-cloud recovery placeholders `T9`–`T12`, and Appendix C acronym glossary)
-- [diagrams/EnterpriseWAF_Architecture_Planes.svg](./diagrams/EnterpriseWAF_Architecture_Planes.svg) — architecture planes / parallel-path model
-- [diagrams/EnterpriseWAF_End_to_End_Topology.svg](./diagrams/EnterpriseWAF_End_to_End_Topology.svg) — **current-state** editable topology
-- [diagrams/EnterpriseWAF_Target_Health_Monitoring.svg](./diagrams/EnterpriseWAF_Target_Health_Monitoring.svg) — **target-state** editable health-monitoring topology
-- [diagrams/EnterpriseWAF_Health_Check_Placement.svg](./diagrams/EnterpriseWAF_Health_Check_Placement.svg) — health decision-owner / probe-placement model (H1–H6)
-- [diagrams/EnterpriseWAF_Topology_Options.svg](./diagrams/EnterpriseWAF_Topology_Options.svg) — visual topology diagrams for `W1-3`/`W1-2`, `W2`–`W4`, `S1`/`S1+2`, `S2`, and `r2800` rebuild option
+- **Primary Presentation Deck:** [EnterpriseWAF_Executive_Briefing.pptx](./EnterpriseWAF_Executive_Briefing.pptx) ([PDF](./EnterpriseWAF_Executive_Briefing.pdf)) — **10-slide Executive Briefing & Tech-Lead Discussion** written in plain English (3 executive themes, 3 core architecture/options SVGs, and 4 decision/contract/cloud-placeholder matrices; `r2800` specs, F5 KBs, RACI, and `T1`–`T12` details in PowerPoint Speaker Notes)
+- **Engineering Reference Appendix:** [EnterpriseWAF_Engineering_Reference.pptx](./EnterpriseWAF_Engineering_Reference.pptx) ([PDF](./EnterpriseWAF_Engineering_Reference.pdf)) — **12-slide Engineering Reference Appendix (zero slide overlap with Executive Briefing)** containing only unique engineering deep-dives (Architecture Planes, `H1`–`H6` Placement, GTM convergence, App B cascade, 99.95%/`R0`–`R4`, cross-site patterns, 12-layer 25% per-tenant/site component assessment, Phases 0–6 & guardrails, `T1`–`T12` shorthand, and glossary)
+- [diagrams/EnterpriseWAF_Architecture_Planes.svg](./diagrams/EnterpriseWAF_Architecture_Planes.svg) — architecture planes / parallel-path model (Engineering Reference Slide 3)
+- [diagrams/EnterpriseWAF_End_to_End_Topology.svg](./diagrams/EnterpriseWAF_End_to_End_Topology.svg) — **current-state** editable topology (Executive Briefing Slide 4)
+- [diagrams/EnterpriseWAF_Target_Health_Monitoring.svg](./diagrams/EnterpriseWAF_Target_Health_Monitoring.svg) — **target-state** editable health-monitoring topology (Executive Briefing Slide 5)
+- [diagrams/EnterpriseWAF_Health_Check_Placement.svg](./diagrams/EnterpriseWAF_Health_Check_Placement.svg) — health decision-owner / probe-placement model `H1`–`H6` (Engineering Reference Slide 4)
+- [diagrams/EnterpriseWAF_Topology_Options.svg](./diagrams/EnterpriseWAF_Topology_Options.svg) — visual topology diagrams for `W1-3`/`W1-2`, `W2`–`W4`, `S1`/`S1+2`, `S2`, and `r2800` rebuild option (Executive Briefing Slide 6)
 - `diagrams/EnterpriseWAF_Architecture_Planes.png` — generated architecture planes diagram
 - `diagrams/EnterpriseWAF_End_to_End_Topology.png` — generated current-state topology
 - `diagrams/EnterpriseWAF_Target_Health_Monitoring.png` — generated target-state health diagram
@@ -34,16 +34,18 @@ The decks must keep current-state and target-state diagrams on different slides.
 
 # Reproducible generation
 
-- `source/build_executive_briefing.py` generates the primary **10-slide Executive Briefing & Tech-Lead Discussion** (`EnterpriseWAF_Executive_Briefing.pptx`) in plain English with full Speaker Notes and embeds the 3 core authoritative SVGs directly.
-- `source/build_engineering_reference.py` generates the base **18-slide Engineering Reference Appendix** (`EnterpriseWAF_Engineering_Reference.pptx`).
-- `source/replace_engineering_reference_slides.py` inserts Slides 3, 4, 5, 6, and 9 of the engineering reference appendix from the five authoritative SVG diagrams (`EnterpriseWAF_Architecture_Planes.svg`, `EnterpriseWAF_End_to_End_Topology.svg`, `EnterpriseWAF_Target_Health_Monitoring.svg`, `EnterpriseWAF_Health_Check_Placement.svg`, and `EnterpriseWAF_Topology_Options.svg`).
-- `.github/workflows/build-management-artifacts.yml` regenerates both PowerPoint decks, both PDFs, and the PNG diagrams when the architecture source changes on `main`.
+- `source/build_executive_briefing.py` generates the primary **10-slide Executive Briefing & Tech-Lead Discussion** (`EnterpriseWAF_Executive_Briefing.pptx`) in plain English with full Speaker Notes and embeds the 3 core authoritative SVGs (`EnterpriseWAF_End_to_End_Topology.svg`, `EnterpriseWAF_Target_Health_Monitoring.svg`, and `EnterpriseWAF_Topology_Options.svg`) on Slides 4–6.
+- `source/build_engineering_reference.py` generates the de-duplicated **12-slide Engineering Reference Appendix** (`EnterpriseWAF_Engineering_Reference.pptx`).
+- `source/replace_engineering_reference_slides.py` inserts Slides 3 and 4 of the engineering reference appendix from the two unique reference SVGs (`EnterpriseWAF_Architecture_Planes.svg` and `EnterpriseWAF_Health_Check_Placement.svg`).
+- `.github/workflows/build-management-artifacts.yml` regenerates both PowerPoint decks, both PDFs, and all 6 PNG diagrams when the architecture source changes on `main`.
 
 The automated generated-artifact commit uses the same stable filenames.
 
-# Deck structures (Option 2: Primary Live Deck + Engineering Reference Appendix)
+# Deck structures (Zero-Overlap Split: Primary Live Deck + Engineering Reference Appendix)
 
 Do **not** present the architecture as one linear L0-L7 stack. External and internal access are parallel paths that converge at the private-cloud service tier, while DNS/GTM and health/observability are control planes.
+
+Every diagram, scorecard, and placeholder table has **one canonical home** across the two decks so there is **zero slide duplication** and zero drift between packs.
 
 ## Primary Presentation: Executive Briefing & Tech-Lead Discussion (10 slides + Speaker Notes)
 
@@ -55,33 +57,27 @@ Designed as the **single live presentation deck** for mixed **Technical Leadersh
 4. **Discussion 1 (Tech Leads):** Current-state end-to-end topology (SVG, showing the spanning logical Private-Cloud CFW edge across Site 1 & Site 2);
 5. **Discussion 2 (Tech Leads):** Target layered health monitoring (SVG, showing the spanning logical Private-Cloud CFW edge);
 6. **Discussion 3 (Tech Leads):** Visual WAF topology options (SVG);
-7. **Discussion 4 (Tech Leads):** Plain-English topology variant scorecard (≤ 25% impact, 99.95%, longest outage, auto/manual, trade-offs);
+7. **Discussion 4 (Tech Leads):** Plain-English topology variant scorecard (≤ 25% per tenant/site, 99.95%, longest outage, auto/manual, trade-offs);
 8. **Discussion 5 (Tech Leads):** End-to-end sticky sessions, client-IP headers, SNAT & throughput by application class;
-9. **Discussion 6 (Tech Leads):** Joint responsibility matrix by fault domain (Infra vs. App obligations + client/server recovery risk);
+9. **Discussion 6 (Tech Leads):** Joint responsibility matrix by fault domain (Infra vs. App obligations + 25% per-layer summary);
 10. **Discussion 7 (Tech Leads):** Private-cloud platform recovery placeholders: CFW, Cloud ELB, Kubernetes (Pod & Worker Node) and VM / Hypervisor (`TBD` timings & expected behaviour).
 
-## Engineering Reference Appendix (`EnterpriseWAF_Engineering_Reference`, 18 slides)
+## Engineering Reference Appendix (`EnterpriseWAF_Engineering_Reference`, 12 slides — Zero Overlap)
 
-Use as the detailed **Engineering Reference Appendix** for architecture deep-dives and code lookups (not a separate executive pitch):
+De-duplicated **Engineering Reference Appendix** for technical deep-dives, F5 KBs, 25% physical-host assessment, and code lookups (none of Executive Briefing Slides 4–10 are duplicated here):
 
-1. engineering reference overview — joint responsibility & end-to-end application delivery (Phase 1 focus: WAF tier);
-2. **baseline invariants versus target layer controls** (with team ownership boundaries);
-3. **architecture planes and parallel paths** (with H1–H6 health layers explained);
-4. current-state end-to-end application delivery topology (BIG-IP 17.5.x, spanning logical CFW edge);
-5. target layered health-monitoring topology (H2, H3, H4, H6 explained, spanning logical CFW edge);
-6. health-check placement decision table & team ownership (H1–H6);
-7. BIG-IP DNS (GTM) probe-source, synchronization and convergence model;
-8. App A/B/C/D dependency cascade vs. dependency-local recovery (XD1);
-9. **visual WAF topology options (`W1-3`/`W1-2`, `W2`–`W4`, `S1`/`S1+2`, `S2`, and `r2800` rebuild)**;
-10. **99.95% total availability (managed + unmanaged outages) & recovery classes (`R0`–`R4`)**;
-11. cross-site contingency (`X2A`, `X2B`, `XD1`);
-12. **end-to-end sticky sessions, client-IP headers, SNAT & throughput (`AT1`–`AT4`)**;
-13. **four-tenant topology variant scorecard (25% impact, 99.95%, longest outage, auto/manual)**;
-14. **joint responsibility & fault-domain recovery matrix (Infra vs. App per layer)**;
-15. end-to-end implementation sequence, six operational guardrails & cross-team acceptance gates;
-16. Appendix A — recovery timing shorthand (`T1`–`T12`, including `T6a` client vs. `T6b` server split);
-17. **Appendix B — private-cloud platform recovery placeholders (`T9` CFW, `T10` ELB, `T11` Kubernetes Pod/Worker, `T12` VM/Hypervisor)**;
-18. **Appendix C — executive glossary of acronyms and shorthand codes**.
+1. **cross-deck index & engineering reference guide** (maps Briefing Slides 1–10 vs. Reference Slides 2–12);
+2. **baseline invariants versus target layer controls & `r2800` envelope** (with team ownership boundaries);
+3. **architecture planes and parallel paths** (SVG — with `H1`–`H6` health layers explained);
+4. **health-check placement decision table & team ownership** (SVG — `H1`–`H6` + MyF5 KB guardrails);
+5. BIG-IP DNS (GTM) probe-source, synchronization and 7-stage convergence model;
+6. App A/B/C/D dependency cascade vs. dependency-local recovery (`XD1`);
+7. **99.95% total availability (managed + unmanaged outages) & recovery classes (`R0`–`R4`)**;
+8. cross-site contingency (`X2A`, `X2B`, `XD1`);
+9. **component assessment of the 25% user-impact rule per tenant per site** (12 layers + virtual WAF vs. physical host loss example);
+10. end-to-end implementation sequence (Phases 0–6), six operational guardrails (`§15D`) & cross-team acceptance gates;
+11. **Appendix A — recovery timing shorthand (`T1`–`T12`, including `T6a` client vs. `T6b` server split & Huawei `T9`–`T12` sub-codes)**;
+12. **Appendix B — executive glossary of acronyms and shorthand codes**.
 
 # Health-check management rule
 

@@ -253,6 +253,6 @@
 <text x="806" y="825" text-anchor="middle" class="sub" font-size="13.5">Huawei private-cloud timings — CFW (T9), ELB (T10), K8s (T11) &amp; VM (T12) — remain TBD until measured; do not assume cross-site CFW state sync.</text>
 
 <!-- Consistent Deck Footer -->
-<text x="38" y="876" class="sub" font-size="13">End-to-end application delivery — architecture diagram</text>
-<text x="1572" y="876" text-anchor="end" class="sub" font-size="13">Nov 2026  •  5</text>
+<text x="38" y="876" class="sub" font-size="13">End-to-end application delivery — executive briefing &amp; tech-lead discussion</text>
+<text x="1572" y="876" text-anchor="end" class="sub" font-size="13">Dec 2026  •  5 / 10</text>
 </svg>
