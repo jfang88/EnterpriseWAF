@@ -24,7 +24,7 @@ Therefore the target is not "one monolithic shared WAF policy." It is:
 
 > **shared WAF enforcement capacity with application-isolated policies and ≤ 25% change blast radius.**
 
-See [current_architecture_and_invariants.md](./current_architecture_and_invariants.md) for the canonical current-state architecture and baseline invariants (including external client-IP tracking, stateful/sticky/WebSocket requirements, and the potential **≤ 25% maximum impact threshold**), and [future_architecture_improvements.md](./future_architecture_improvements.md) for the target layered health-monitoring, sticky-session/SNAT/header-injection, per-fault-domain Joint Responsibility Matrix (§15C), and `r2800` platform-rebuild model.
+See [current_architecture_and_invariants.md](./current_architecture_and_invariants.md) for the canonical current-state architecture and baseline invariants (including external client-IP tracking, stateful/sticky/WebSocket requirements, and the **≤ 25% user-impact limit per tenant per site**), and [future_architecture_improvements.md](./future_architecture_improvements.md) for the target layered health-monitoring, sticky-session/SNAT/header-injection, per-fault-domain Joint Responsibility Matrix (§15C), and `r2800` platform-rebuild model.
 
 The current architecture focus is the **four-tenant extranet estate** (currently running **BIG-IP 17.5.x**, with a confirmed target rebuild standard of **F5 rSeries `r2800` pizza boxes only** running `F5OS-A 1.8.0+` + BIG-IP 21.1.x+, no blade chassis — see [future_architecture_improvements.md §15A](./future_architecture_improvements.md#15a-platform-rebuild-impact-big-ip-175x-current-vs-confirmed-r2800--big-ip-211x--f5os-a-target)). Retain the existing GTM and tenant LTM boundaries in the current target recommendation. Consolidating GTM/LTM may be a valid future optimisation if applications converge onto common private-cloud platforms, but it requires participation from the GTM/LTM/network owners and is not assumed by this WAF analysis.
 
@@ -55,13 +55,13 @@ The shorthand is used only to keep the comparison tables compact. Read the descr
 
 | ID | Plain-English description | Normal traffic model | Main trade-off |
 |---|---|---|---|
-| **W1-3** | **Tenant/dedicated LTM pair → 3 independent active WAFs/tenant/site** | LTM load-balances across 3 active WAFs per tenant | Hard ≤ 25% (1-tenant) blast radius + full local `N-2` rolling maintenance headroom (on `r2800` + `F5OS-A 1.8.0+`, 2 isolated WAF tenants/box halves WAF boxes 24 → 12 if AWAF fits `4 vCPU / 12 GB RAM`) |
-| **W1-2** | **Sub-variant: Tenant LTM pair → 2 independent active WAFs/tenant/site** | LTM load-balances across 2 active WAFs per tenant | Keeps tenant blast radius ≤ 25% and saves 8 WAFs vs `W1-3`, **but** 1 WAF loss cuts that tenant's capacity by 50% and maintenance + 2nd fault removes 100% of that tenant's local WAF tier (requires `X2A`) |
+| **W1-3** | **Tenant/dedicated LTM pair → 3 independent active WAFs/tenant/site** | LTM load-balances across 3 active WAFs per tenant | Dedicated tenant isolation + full local `N-2` rolling maintenance headroom (on `r2800` + `F5OS-A 1.8.0+`, 2 isolated WAF tenants/box halves WAF boxes 24 → 12 if AWAF fits `4 vCPU / 12 GB RAM`) |
+| **W1-2** | **Sub-variant: Tenant LTM pair → 2 independent active WAFs/tenant/site** | LTM load-balances across 2 active WAFs per tenant | Isolates tenant policy and saves 8 WAFs vs `W1-3`, **but** 1 WAF loss cuts that tenant's capacity by 50% and maintenance + 2nd fault removes 100% of that tenant's local WAF tier (requires `X2A`) |
 | **W2** | **WAF HA/DSC cluster**, optionally behind an LTM | One WAF owns a traffic group; peer is HA standby for that traffic group | Simple HA and possible first-failure connection mirroring (requires licensed LTM+AWAF), but pair/cluster leaves 0 local WAF redundancy during maintenance |
 | **W3** | **Tenant LTM pair + 2 preferred WAFs/tenant + shared reserve WAFs** | Preferred WAFs serve normally; shared reserve is contingency capacity | Keeps normal-state tenant separation but introduces shared reserve governance/contention for only 4 WAFs saved vs `W1-3` |
 | **W4** | **Asymmetric cluster design**: Site 1 WAF HA cluster + extra WAF; Site 2 cluster only | Site 1 has extra local capacity; Site 2 has only the cluster | Stronger Site 1 resilience but weaker asymmetric Site 2 DR/maintenance |
 | **S1 (baseline, P=4)** | **Existing tenant-specific LTM pairs → 4 shared active WAFs/site** | 4 tenant LTM pairs feed 4 shared active WAFs/site | Lowest shared-WAF box count (8 WAFs total), but no dedicated `+2` rolling + outage + canary buffer if peak load needs `K > 2` |
-| **S1+2 (P=4+2=6)** | **Existing tenant-specific LTM pairs → `4 + 2 = 6` shared active WAFs/site (`K+2`)** | Adds **+2 active WAFs/site** above peak `K` for rolling upgrades, unplanned SSD outage & canary testing | **Recommended shared-pool option:** full `r2800` `24 GB` RAM/WAF, 0% outage on rolling + fault + 1-node canary (≤ 17% exposure); requires strict Parent/Child policy isolation & canary gating to respect ≤ 25% cap |
+| **S1+2 (P=4+2=6)** | **Existing tenant-specific LTM pairs → `4 + 2 = 6` shared active WAFs/site (`K+2`)** | Adds **+2 active WAFs/site** above peak `K` for rolling upgrades, unplanned SSD outage & canary testing | **Recommended shared-pool option:** full `r2800` `24 GB` RAM/WAF, headroom for rolling maintenance, one fault and a bounded canary (user cohort capped per tenant/site); requires strict Parent/Child policy isolation & canary gating to respect ≤ 25% cap |
 | **S2** | **Shared LTM pair + shared independent active WAF pool** | Tenants share both ingress LTM and WAF capacity | Comparison only; outside current scope; **fails 25% impact cap** at both LTM and WAF tiers |
 
 ### W1 — dedicated independent WAF pool (`W1-3` and `W1-2` sub-variant)
@@ -168,9 +168,9 @@ For the current four-tenant comparison, the recommended decision order is:
 
 | Rank | Option | Recommendation |
 |---|---|---|
-| **1 — Best cost/resilience + canary balance** | **`S1+2`: Tenant-specific 2-LTM HA pairs + `4 + 2 = 6` shared active WAFs/site** (`8 LTM + 12 WAF = 20 r2800`s on rebuild) | **Preferred shared option to evaluate first** — gives full `24 GB` RAM/WAF + rolling/outage/canary cushion (`≤ 17%` canary exposure) **provided Parent/Child policy isolation & 1-node canary gates keep changes ≤ 25% impact** |
-| **1A — Best strict ≤ 25% tenant isolation** | **Dedicated `W1-3` (3 WAFs/tenant/site)** *(or **`r2800` 2-tenant F5OS** = `8 LTM + 12 WAF = 20 r2800`s if AWAF fits `12 GB` RAM)* | **Preferred high-isolation option** — guarantees hard ≤ 25% (1-tenant) blast-radius cap + full `N-2` maintenance headroom without cross-tenant policy risk |
-| **2 — Low-cost dedicated sub-variant (conditional)** | **Dedicated `W1-2` (LTM HA → 2 active WAFs/tenant/site)** | Keeps tenant blast radius ≤ 25% and saves 8 WAFs vs `W1-3`, **but** 50% capacity loss on 1 fault & 0 local maintenance `N-2` — viable for 99.95% **only with `X2A`** |
+| **1 — Best cost/resilience + canary balance** | **`S1+2`: Tenant-specific 2-LTM HA pairs + `4 + 2 = 6` shared active WAFs/site** (`8 LTM + 12 WAF = 20 r2800`s on rebuild) | **Preferred shared option to evaluate first** — gives full `24 GB` RAM/WAF + rolling/outage/canary cushion (measured tenant/site canary cohort) **provided Parent/Child policy isolation & 1-node canary gates keep changes ≤ 25% impact** |
+| **1A — Dedicated tenant isolation** | **Dedicated `W1-3` (3 WAFs/tenant/site)** *(or **`r2800` 2-tenant F5OS** = `8 LTM + 12 WAF = 20 r2800`s if AWAF fits `12 GB` RAM)* | **Preferred high-isolation option** — provides tenant isolation + full `N-2` maintenance headroom without cross-tenant policy risk |
+| **2 — Low-cost dedicated sub-variant (conditional)** | **Dedicated `W1-2` (LTM HA → 2 active WAFs/tenant/site)** | Isolates tenant policy and saves 8 WAFs vs `W1-3`, **but** 50% capacity loss on 1 fault & 0 local maintenance `N-2` — viable for 99.95% **only with `X2A`** |
 | **3 — Dedicated normal path + shared spare** | **`W3`: 2 LTMs + 2 preferred WAFs/tenant + 2 shared reserves/site** | Good resilience, but more operational complexity and only 4 WAFs saved vs dedicated `W1-3` |
 | **4 — Simple HA pair** | **`W2b`: 2 LTMs + 2-node WAF HA cluster** | Credible only with strict changes + `X2A`; zero local redundancy during maintenance; best only where first-failure WS mirroring is essential |
 | **5 — Asymmetric primary-site enhancement** | **`W4a`** | Use only where stronger Site 1 resilience is deliberately preferred over symmetric DR; Site 2 DR remains fragile |
@@ -180,7 +180,7 @@ The strongest overall recommendation is therefore:
 
 > **Keep the LTM failure domain tenant-specific, and choose between `S1+2` (full `24 GB` `r2800` boxes with `+2` rolling/outage/canary nodes + strict Parent/Child canary discipline) and dedicated `W1-3` (or `r2800` 2-tenant F5OS `W1-3` if Phase 0 AWAF benchmarking fits `12 GB` RAM) — both land at `20 × r2800` total on rebuild.**
 
-If cross-tenant WAF policy maturity cannot be guaranteed to hold changes **≤ 25% impact**, select **dedicated `W1-3`** (3 independent WAFs per tenant/site).
+If shared policy controls cannot isolate tenants, evaluate **dedicated `W1-3`** (3 independent WAFs per tenant/site).
 
 # 2. What 99.95% means here
 
@@ -257,16 +257,16 @@ Preferred outcome:
 
 The ratings below are **architectural potential**, not measured SLAs. Full per-variant pros/cons are in [deployment_options_resilience_summary.md §8.7](./deployment_options_resilience_summary.md#87-topology-variant-scorecard-25-impact-9995-longest-outage-automanual--proscons) and per-fault-domain Infra vs. App obligations are in [future_architecture_improvements.md §15C](./future_architecture_improvements.md#15c-joint-responsibility--fault-domain-recovery-matrix-infrastructure-vs-application-per-layer).
 
-| Option | ≤ 25% Impact Cap | Maintenance + 2nd Failure (`4/yr`) | Longest Expected Outage / Recovery | Auto vs. Manual | 99.95% Potential | Executive View |
+| Option | ≤ 25% of active users per tenant per site | Maintenance + 2nd Failure (`4/yr`) | Longest Expected Outage / Recovery | Auto vs. Manual | 99.95% Potential | Executive View |
 |---|---|---|---|---|---|---|
-| **Dedicated `W1-3` (3 WAF/tenant/site)** | **PASS** (1 tenant = 25% hard cap; 1 node ≤ 8% estate) | **Excellent** — drain 1 WAF and retain 2 (`N-2`) | 1–2 WAFs: **0s–16s + `T6`** (`R0`/`R1`); full tier: **~16s (`X2A`)** or **~46–150s (`R3`)**; Site DR: **`R3`/`R4`** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** only for warm DR (`T5`) / rollback | **Very Strong** | Best strict isolation option (`20 r2800`s if 2-tenant F5OS fits `12 GB` RAM) |
-| **`S1+2`: Tenant LTMs + `4+2=6` shared WAFs/site** | **CONDITIONAL PASS** (1-node canary ≤ 17%; requires Parent/Child policy isolation + canary gates) | **Excellent** — `+2` active nodes absorb **rolling upgrade + unplanned SSD outage + canary** | 1–2 WAFs: **0s–16s + `T6`** (`R0`/`R1`); full shared tier: **~16s (`X2A`)** or **~46–150s (`R3` 4-tenant surge)** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** for canary promotion / rollback / warm DR | **Very Strong** *(with mature controls)* | Best cost/resilience + full `24 GB` `r2800` RAM (`20 r2800`s on rebuild) |
-| **Dedicated `W1-2` (Sub-variant: 2 WAF/tenant/site)** | **PARTIAL** — tenant ≤ 25%, **but 1 WAF loss = 50% tenant capacity**; maint + fault = 100% of tenant | **Weak (0 local `N-2`)** — risky on single-SSD `r2800` during 4/yr upgrades without `X2A` | 1 WAF: **0s–16s + `T6`** (`R1`). Maint + 2nd fault: **~16s (`X2A`)** or **~46–150s (`R3`)** / **`T5` (mins+)** | **Auto** (1st WAF / `X2A` / `R3`); **Manual (`T5`)** if passive DR triggered | **Moderate (requires `X2A`)** | Lower-cost dedicated sub-variant; do not deploy without `X2A` |
-| **`S1` baseline (`4` shared WAFs/site)** | **CONDITIONAL / TIGHT** (1 node = 25%; no canary+outage buffer if `K > 2`) | **Moderate** if peak `K > 2` (drops below 100% peak during rolling + fault) | 1 WAF: **0s–16s + `T6`**; maint + fault (`K > 2`): **throttled / `X2A` / `T5`** | **Auto** (`R1`/`R2`); **Manual** on capacity overload / policy rollback | **Strong only if `K ≤ 2`** | Upgrade to **`S1+2`** for safe canary + rolling + outage headroom |
-| **`W3` preferred pair + 2 shared reserve/site** | **PASS (normal) / MEDIUM (contingency)** | **Very Good** while reserve is free & synced | 1–2 WAFs: **~16s + `T6`** (`R1` via reserve if uncontended); else **`R2`/`R3`** | **Auto** (LTM Priority Group); **Manual** reserve governance | **Strong** | Complex reserve governance for only 4 WAFs saved vs `W1-3` |
-| **`W2b` 2-node WAF HA cluster** | **PARTIAL** (≤ 25% tenant, but 0 local redundancy during maintenance) | **Moderate** — maintenance leaves 1 active WAF owner | 1st WAF: **~3s (`T1`)**; maint + 2nd fault: **~16s (`X2A`)** or **~46–150s (`R3`)** / **`T5`** | **Auto** (`R1`/`R3`); **Manual** failback (resets mirrored WS) & warm DR | **Moderate** | Simple HA / first-failure WS mirroring; weak maintenance margin |
-| **`W4a` asymmetric (3 S1 / 2 S2)** | **PASS (tenant ≤ 25%)**, but **Site 2 DR fragile** | Site 1 very good; Site 2 weak (`W2b` boundary) | Site 1: **0s–16s + `T6`**; Site 2 DR: **`R3`/`T5`** on 2nd fault | **Auto** (`R1`); **Manual (`T5`)** if Site 2 loses cluster during DR | **Asymmetric** | Niche; DR site fails symmetric maintenance test |
-| **`S2` shared LTM + shared WAF (out of scope)** | **FAIL** — 100% (all 4 tenants) blast radius at LTM + WAF | WAF good; shared LTM = 4-tenant risk | 1 peer: **~3s–16s + `T6`**; bad LTM/WAF change: **minutes+ (`T5`) all 4 tenants** | **Auto** (`R1`); **Manual (`T5`)** multi-tenant rollback | **Lowest Confidence** | Fails 25% impact cap; not recommended default |
+| **Dedicated `W1-3` (3 WAF/tenant/site)** | Conditional. One of three equal WAFs carries ~33% of local connections. Test user disruption and gate canaries by user cohort. | **Excellent** — drain 1 WAF and retain 2 (`N-2`) | 1–2 WAFs: **0s–16s + `T6`** (`R0`/`R1`); full tier: **~16s (`X2A`)** or **~46–150s (`R3`)**; Site DR: **`R3`/`R4`** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** only for warm DR (`T5`) / rollback | **Very Strong** | Best strict isolation option (`20 r2800`s if 2-tenant F5OS fits `12 GB` RAM) |
+| **`S1+2`: Tenant LTMs + `4+2=6` shared WAFs/site** | Conditional. One of six carries ~17% of connections under even distribution. Measure each tenant separately and cap canary users. | **Excellent** — `+2` active nodes absorb **rolling upgrade + unplanned SSD outage + canary** | 1–2 WAFs: **0s–16s + `T6`** (`R0`/`R1`); full shared tier: **~16s (`X2A`)** or **~46–150s (`R3` 4-tenant surge)** | **Auto** (`R0`/`R1`/`R2`/`R3`); **Manual** for canary promotion / rollback / warm DR | **Very Strong** *(with mature controls)* | Best cost/resilience + full `24 GB` `r2800` RAM (`20 r2800`s on rebuild) |
+| **Dedicated `W1-2` (Sub-variant: 2 WAF/tenant/site)** | Conditional. One of two equal WAFs carries ~50% of connections. Test hard loss and maintenance plus a fault. | **Weak (0 local `N-2`)** — risky on single-SSD `r2800` during 4/yr upgrades without `X2A` | 1 WAF: **0s–16s + `T6`** (`R1`). Maint + 2nd fault: **~16s (`X2A`)** or **~46–150s (`R3`)** / **`T5` (mins+)** | **Auto** (1st WAF / `X2A` / `R3`); **Manual (`T5`)** if passive DR triggered | **Moderate (requires `X2A`)** | Lower-cost dedicated sub-variant; do not deploy without `X2A` |
+| **`S1` baseline (`4` shared WAFs/site)** | Conditional. One of four carries 25% of connections under even distribution. Skew or maintenance can increase exposure. | **Moderate** if peak `K > 2` (drops below 100% peak during rolling + fault) | 1 WAF: **0s–16s + `T6`**; maint + fault (`K > 2`): **throttled / `X2A` / `T5`** | **Auto** (`R1`/`R2`); **Manual** on capacity overload / policy rollback | **Strong only if `K ≤ 2`** | Upgrade to **`S1+2`** for safe canary + rolling + outage headroom |
+| **`W3` preferred pair + 2 shared reserve/site** | Conditional. Test preferred-node loss and reserve contention for each tenant. | **Very Good** while reserve is free & synced | 1–2 WAFs: **~16s + `T6`** (`R1` via reserve if uncontended); else **`R2`/`R3`** | **Auto** (LTM Priority Group); **Manual** reserve governance | **Strong** | Complex reserve governance for only 4 WAFs saved vs `W1-3` |
+| **`W2b` 2-node WAF HA cluster** | Conditional. Test active-owner loss and session recovery during maintenance. | **Moderate** — maintenance leaves 1 active WAF owner | 1st WAF: **~3s (`T1`)**; maint + 2nd fault: **~16s (`X2A`)** or **~46–150s (`R3`)** / **`T5`** | **Auto** (`R1`/`R3`); **Manual** failback (resets mirrored WS) & warm DR | **Moderate** | Simple HA / first-failure WS mirroring; weak maintenance margin |
+| **`W4a` asymmetric (3 S1 / 2 S2)** | Conditional. Test both site designs separately, including a fault during maintenance. | Site 1 very good; Site 2 weak (`W2b` boundary) | Site 1: **0s–16s + `T6`**; Site 2 DR: **`R3`/`T5`** on 2nd fault | **Auto** (`R1`); **Manual (`T5`)** if Site 2 loses cluster during DR | **Asymmetric** | Niche; DR site fails symmetric maintenance test |
+| **`S2` shared LTM + shared WAF (out of scope)** | Fails for a common change that disrupts all users of a tenant at a site. | WAF good; shared LTM = 4-tenant risk | 1 peer: **~3s–16s + `T6`**; bad LTM/WAF change: **minutes+ (`T5`) all 4 tenants** | **Auto** (`R1`); **Manual (`T5`)** multi-tenant rollback | **Lowest Confidence** | Fails 25% impact cap; not recommended default |
 
 # 5. Why W1-3 and S1+2 generally score best
 
@@ -291,7 +291,7 @@ while the other members continue serving.
 
 With **`W1-3`** (3 dedicated WAFs/tenant), one can be maintained and another can fail while one still remains (whereas **`W1-2`** leaves zero local WAFs if a second fault occurs during maintenance).
 
-With **`S1+2`** (`4 + 2 = 6` active shared WAFs/site), the `+2` nodes simultaneously absorb **rolling upgrades (4/yr) + 1 unplanned `r2800` SSD outage + 1-node canary testing (≤ 17% exposure)** while keeping ≥ 100% peak capacity active.
+With **`S1+2`** (`4 + 2 = 6` active shared WAFs/site), the `+2` nodes simultaneously absorb **rolling upgrades (4/yr) + 1 unplanned `r2800` SSD outage + 1-node canary testing (user cohort capped per tenant/site)** while keeping ≥ 100% peak capacity active.
 
 This is the key 99.95% maintainability advantage.
 
@@ -415,7 +415,7 @@ Regardless of topology:
 
 1. **Never change both sites at once.**
 2. **Drain one active member at a time.**
-3. **Retain known-good paths while canary-testing WAF policy on 1 node (≤ 17–25% exposure in `S1+2` / `W1-3`).**
+3. **Retain known-good paths while canary-testing WAF policy on 1 node (limit canary users to ≤ 25% of each tenant at each site).**
 4. **Do not combine WAF, LTM, CFW and application high-risk changes in one wave.**
 5. **Use staging/canary/Policy Diff (7-day Enforcement Readiness, `K82512024`) before global WAF enforcement.**
 6. **Do not start a shared-service change if the alternate site/reserve is already degraded.**
@@ -465,7 +465,7 @@ This is the **preferred cost/resilience + full-RAM option to validate** for four
 
 ## Recommended highest-isolation target (`W1-3`)
 
-If shared WAF policy/change blast radius exceeding 25% is unacceptable:
+If dedicated tenant policy isolation is required:
 
 ~~~text
 Per tenant / per site:
