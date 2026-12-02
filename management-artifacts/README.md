@@ -49,7 +49,7 @@ Do **not** present the architecture as one linear L0-L7 stack. External and inte
 
 Designed as the **single live presentation deck** for mixed **Technical Leadership + Tech Lead** discussions, using full plain-English names rather than cryptic shorthand codes (all `r2800` upgrade/hardware details, F5 KBs, RACI, and `T1`–`T12` formulas live in PowerPoint Speaker Notes):
 
-1. **Theme 1 (Executive):** Joint responsibility for 99.95% availability (Tier 1 eligible), ≤ 25% blast radius & 4 changes/yr;
+1. **Theme 1 (Executive):** Joint responsibility for 99.95% availability (Tier 1 eligible), ≤ 25% user impact per tenant per site & 4 changes/yr;
 2. **Theme 2 (Executive):** Layered health checks, proportional recovery & operational guardrails (certs, WAF-as-code, retry jitter, observability);
 3. **Theme 3 (Executive):** Shortlist decision (Shared 6-WAF Pool vs. Dedicated 3-WAF Pool — both 20 `r2800`s) & 90-day decisions + parallel cutover;
 4. **Discussion 1 (Tech Leads):** Current-state end-to-end topology (SVG, showing the spanning logical Private-Cloud CFW edge across Site 1 & Site 2);

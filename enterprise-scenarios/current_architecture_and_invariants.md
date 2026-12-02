@@ -51,7 +51,7 @@ Where the exact current implementation has not yet been confirmed, this file say
 | **External client-IP visibility (invariant)** | Some applications **require tracking the real external user/client IP address** (for security, audit, fraud/compliance, rate-limiting, or IP ACLs). Preserving client IP depends on SNAT usage and **where TLS/HTTP is terminated** — requiring raw L3 preservation (no SNAT), **SNAT + `X-Forwarded-For` (`XFF`)** injection at the first HTTP/TLS terminator (LTM, WAF, or **Cloud ELB/Ingress** injecting its own headers when ELB terminates TLS), or **PROXY Protocol** for L4 TCP |
 | **Application mode** | Most applications are active/passive; some passive-site applications may require manual startup; some applications may be active/active |
 | **Availability requirement** | Evaluate the end-to-end service against a **99.95% total availability target (`4h 22m 48s / year`) covering BOTH managed (planned maintenance/changes) and unmanaged (unplanned failure) outages combined** |
-| **Blast-radius / impact threshold (potential requirement)** | Evaluate every topology variant against a **≤ 25% maximum impact threshold** (1 of 4 tenants = 25% estate blast radius, and/or ≤ 25% capacity/canary user exposure during a single failure, rolling upgrade, or canary wave) |
+| **Maximum user impact** | For each event, no more than **25% of the active users of any one tenant at any one site** may experience disruption. Evaluate each tenant and site independently. See §11.1. |
 | **Cross-site routing** | Cross-site WAF/front-end/dependency routing is **not assumed to exist today** unless separately confirmed |
 
 # 3. Architecture planes and parallel paths
@@ -394,12 +394,15 @@ This **99.95% target explicitly includes BOTH managed outages (planned maintenan
 - **21 minutes 54 seconds per average month**;
 - **5 minutes 2 seconds per week**.
 
-## 11.1 Potential 25% maximum impact threshold
+## 11.1 Maximum user impact per tenant per site
 
-Evaluate every topology option and change model against a **potential ≤ 25% maximum impact requirement**, assessed across two complementary dimensions:
+For each event, no more than **25% of the active users of any one tenant at any one site** may experience disruption. Evaluate each tenant and site independently. Exactly 25% meets the limit. A breach in one tenant/site fails the event even if the other tenants and the other site remain healthy.
 
-1. **Estate / tenant blast-radius dimension:** In a four-tenant estate, **1 tenant = 25%**. A single infrastructure failure, maintenance error, or bad policy push should affect **at most 1 tenant (≤ 25%)** — never all 4 tenants (100%) simultaneously.
-2. **Capacity / user-exposure dimension:** During a single-node outage, rolling upgrade wave, or canary test, capacity loss or canary blast radius should remain **≤ 25%** (and **0% user outage** whenever `K + 2` / `N-2` active capacity is maintained).
+For each failure, rolling upgrade or change wave, record the distinct affected users divided by the distinct active users in the same tenant/site cohort. Keep users assigned to their original site through failover. Agree the activity window and disruption criteria before testing. Report a cohort with no active users as N/A.
+
+Count each user once across retries. Include visible errors, lost work, reauthentication and interruptions beyond the agreed use-case tolerance. Record recovery duration separately. Verify stateless requests, stateful transactions and WebSocket reconnect/resume with representative clients. Report system/API outcomes separately from human users.
+
+Record node capacity, connections and the number of tenants touched as diagnostic measures. With three equally loaded WAFs, one node carries about one-third of local connections. A pass requires measured user impact within the limit. For canaries, constrain the exposed user cohort within each tenant/site before promotion.
 
 Every failure analysis must report outcomes separately for:
 

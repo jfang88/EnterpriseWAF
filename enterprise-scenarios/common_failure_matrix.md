@@ -20,13 +20,15 @@ Apply the same failure scenarios to each candidate WAF topology without changing
 
 | ID | Topology | Confirmed `r2800` & ≤ 25% Impact Note |
 |---|---|---|
-| **W1-3** | Tenant LTM HA → **3** independent active WAFs/tenant/site (`N-2` local) | Hard ≤ 25% tenant isolation; `20 × r2800` @ 2-tenant (`12 GB` RAM gate) or `40 × r2800` dedicated |
+| **W1-3** | Tenant LTM HA → **3** independent active WAFs/tenant/site (`N-2` local) | Tenant isolation; user impact requires testing; `20 × r2800` @ 2-tenant (`12 GB` RAM gate) or `40 × r2800` dedicated |
 | **W1-2** | Sub-variant: Tenant LTM HA → **2** independent active WAFs/tenant/site (`N-1` only) | Saves 8 WAFs vs. `W1-3`, **but** 1 fault = 50% capacity & 0 local maint `N-2` (needs `X2A` on single-SSD `r2800`) |
 | **W2** | WAF HA/DSC cluster; W2a without ingress LTM, W2b with LTM | 2-device mirroring limit (`K84421441`/21.1); 0 maint `N-2`; needs `X2A` |
 | **W3** | Tenant-preferred WAFs (2/tenant) + 2 shared enterprise reserve WAFs/site | Dedicated normal path; reserve contention/drift risk |
 | **W4** | Asymmetric: Site 1 WAF HA cluster + extra active/spare WAF; Site 2 WAF HA cluster only | Site 2 fragile during DR / maintenance |
-| **S1 / S1+2** | Tenant LTM HA pairs → shared active WAF pool (`4`/site base; **`4 + 2 = 6`/site in `S1+2`**) | **`S1+2` preferred shared target:** `+2` nodes absorb rolling upgrade + single-SSD `r2800` outage + 1-node canary (`≤ 17%`); full `24 GB` RAM @ `20 × r2800` (needs Parent/Child policy & canary gates) |
-| **S2** | Shared LTM + shared WAF (Out of Scope comparison) | Fails ≤ 25% impact cap (100% 4-tenant blast radius) |
+| **S1 / S1+2** | Tenant LTM HA pairs → shared active WAF pool (`4`/site base; **`4 + 2 = 6`/site in `S1+2`**) | **`S1+2` preferred shared target:** `+2` nodes absorb rolling upgrade + single-SSD `r2800` outage + 1-node canary (cap users per tenant/site); full `24 GB` RAM @ `20 × r2800` (needs Parent/Child policy & canary gates) |
+| **S2** | Shared LTM + shared WAF (Out of Scope comparison) | Fails ≤ 25% impact cap for a common change disrupting every local user of a tenant |
+
+For layer-by-layer results, including virtual WAF upgrades and physical host loss, see the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule).
 
 **Common site rule:** `W1-3`, `W1-2`, `W2`, `W3`, and `S1`/`S1+2` use symmetric WAF topologies across both sites. `W4` is deliberately asymmetric. Confirmed target hardware is **F5 rSeries `r2800` pizza boxes only** (`F5OS-A 1.8.0+`, max 2 tenants/box, single 480 GB NVMe SSD / no RAID-1, no FPGA, no STP — dual-homed LACP LAGs required).
 
@@ -81,7 +83,7 @@ In addition to hardware/link faults (`F00`–`F40+`), test and guard against fou
 | ID | Operational Failure Mode | Why Health Checks May Miss It | Required Mitigation (`§15D`) |
 |---|---|---|---|
 | **OP1** | **Expired TLS / partner mTLS certificate** | VIP TCP port stays up while all TLS handshakes fail (100% outage) | Automated PKI/CLM or BIG-IP 21.1 ACMEv2 renewal + 30/14/7-day expiry alerts + `H6` TLS checks |
-| **OP2** | **WAF false-positive `403 Blocked` push** | `/health/ready` and LTM/GTM probes stay **green** while real users are blocked | Declarative config-as-code (AS3/Declarative WAF), 1-node canary (`≤ 17–25%`) + 7-day staging, business-transaction `H6` synthetics, fast-path emergency `403` bypass runbook |
+| **OP2** | **WAF false-positive `403 Blocked` push** | `/health/ready` and LTM/GTM probes stay **green** while real users are blocked | Declarative config-as-code (AS3/Declarative WAF), 1-node canary (`≤ 25% per tenant/site`) + 7-day staging, business-transaction `H6` synthetics, fast-path emergency `403` bypass runbook |
 | **OP3** | **`SNAT` port exhaustion (`01010201`) or `r2800` CPU retry storm** | Single-IP `SNAT Automap` caps at ~65k ports/IP (`K7820`); `T6a` reconnect surge without jitter saturates 8-vCPU `r2800` / `App B` | Multi-IP `SNAT Pools` + `01010201` alerting; mandatory `T6a` exponential backoff + **jitter**; LTM/WAF rate limits & `App B` circuit breakers |
 | **OP4** | **Cross-team triage delay (no correlation ID)** | Multi-hop failures across NetSec/F5/Cloud/App burn 30–60+ min MTTR | Unified `X-Correlation-ID` + AWAF Support ID via remote HSL + shared health/SLO dashboard |
 

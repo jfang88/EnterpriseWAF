@@ -1120,21 +1120,9 @@ Prefer service-level dashboards that show both **component state** and **actual 
 
 The older root-level architecture papers contained some useful requirements and planning assumptions. They are preserved here only where they may still influence the current analysis.
 
-## L1 — user-impact threshold from earlier analysis
+## L1 — Confirmed user-impact threshold
 
-An earlier design document used a business rule that the service/trading operation could remain open only while **less than 25% of users were affected**.
-
-This is **not currently treated as an invariant** because it has not been reconfirmed in the current baseline.
-
-If the requirement still applies, promote it into `current_architecture_and_invariants.md` and analyse every external access failure domain against it.
-
-Important consequence:
-
-- four equal client/access pools imply one pool = 25%;
-- a strict `<25%` rule would therefore fail if one complete equal-sized pool is lost;
-- a firewall pair serving two such pools could create roughly 50% blast radius, depending on actual routing/population allocation.
-
-Do not assume 25% from circuit count. Use the real user distribution.
+For each event, no more than **25% of the active users of any one tenant at any one site** may experience disruption. Evaluate each tenant and site independently. Map the actual users behind each circuit, firewall and site. Follow [the impact reporting rule](./current_architecture_and_invariants.md#111-maximum-user-impact-per-tenant-per-site).
 
 ## L2 — earlier candidate recovery bands
 

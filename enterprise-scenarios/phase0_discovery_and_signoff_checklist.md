@@ -67,3 +67,9 @@ Do **not** reuse F5 timers (`T1`–`T4`) for Huawei private-cloud tiers. Cloud P
 | 5.5 | **VM & Hypervisor (`T12a/b/c`)** | Single VM crash (`T12a`), host HA restart (`T12b`), shared cluster/storage (`T12c`) | `TBD (p50/p95/p99)` | Confirm anti-affinity across physical hosts, ELB withdrawal timing, host HA restart + OS boot + storage re-attach + app warmup vs. manual `T5` rebuild | Cloud + App | `[ ]` |
 
 All Huawei on-premises values remain **`TBD`** until measured under representative load. Separate **service restoration** (surviving peers absorb traffic) from **redundancy restoration** (failed Pod/VM replaced), and compose only critical-path stages without double counting.
+
+## User-impact acceptance per tenant per site
+
+For each event, no more than **25% of the active users of any one tenant at any one site** may experience disruption. Evaluate each tenant and site independently. For each cohort, record active users, distinct disrupted users, the percentage, event window and recovery time. Exercise node loss at peak, a rolling drain, a second fault during maintenance, and a staged policy change. Include stateful transactions and WebSocket clients. Record untested outcomes as unverified.
+
+Use the [Component assessment of the 25% user-impact rule](./future_architecture_improvements.md#component-assessment-of-the-25-user-impact-rule) to record separate results for member maintenance, physical host loss, and shared policy or service failure at each layer.

@@ -280,7 +280,7 @@ header(
 # Top 3 KPI callout tiles
 kpis = [
     ("99.95% Total Availability", "4h 23m / year combined (managed + unmanaged)\nEligible for Tier 1 Active/Active apps only", NAVY),
-    ("≤ 25% Max Impact Cap", "Max 1 of 4 tenants affected\n& ≤ 25% canary / node blast radius", TEAL),
+    ("≤ 25% Max Impact Cap", "≤ 25% of active users\nin each tenant at each site", TEAL),
     ("4 Changes / Yr per Stack", "~36 change waves / year\nmust roll with zero user outage", NAVY2),
 ]
 for i, (kt, ks, kc) in enumerate(kpis):
@@ -506,7 +506,7 @@ card(
         "4 separate tenant load-balancer pairs → 6 shared active WAFs per site",
         "+2 active nodes absorb rolling upgrades, 1 unplanned disk/box failure & 1-node canary tests",
         "Full appliance memory (24 GB) per WAF; 20 standard appliances total across 2 sites",
-        "Meets ≤ 25% cap ONLY with per-tenant policies, config-as-code & 1-node canary gates (≤ 17%)",
+        "Gate canary users and measure actual disruption for each tenant at each site",
         "Best if: WAF policies need >12 GB memory & declarative change governance is mature",
     ],
     0.45,
@@ -525,7 +525,7 @@ card(
     "Option B — Dedicated 3-WAF Pool per Tenant (Hard Isolation)",
     [
         "Each tenant gets its own dedicated 3-WAF active pool per site (survives 2 simultaneous losses)",
-        "Hard ≤ 25% (1 of 4 tenants) blast-radius guarantee — zero cross-tenant policy risk",
+        "One of three carries ~33% of connections. Test user impact for each tenant/site.",
         "2-tenant appliance virtualization also lands at 20 standard boxes (if heaviest tenant fits 12 GB RAM)",
         "Lower-cost 2-WAF-per-tenant option loses local maintenance safety — requires remote WAF borrowing",
         "Best if: strict physical & policy tenant isolation outweighs shared-pool memory headroom",
@@ -587,7 +587,7 @@ set_notes(
    - Tenant LTM tier (both options): 4 tenant HA pairs/site consolidated onto 4 x r2800/site (8 total vs. 16) at 2 isolated LTM tenants/box (A+B on pair 1; C+D on pair 2).
    - Option A — Shared 6-WAF Pool (S1+2, Full-Box): 6 x r2800/site = 12 WAF boxes (each gets full 8 vCPU / 24 GB RAM) -> 8 LTM + 12 WAF = 20 r2800s total.
    - Option B — Dedicated 3-WAF Pool (W1-3, 2-Tenant F5OS): 6 x r2800/site = 12 WAF boxes (A+B on boxes #1-3, C+D on boxes #4-6; each tenant gets 3 isolated 4 vCPU / 12 GB WAFs/site) -> 8 LTM + 12 WAF = 20 r2800s total.
-   - Phase 0 Mandatory Gate (enterprise-scenarios/phase0_discovery_and_signoff_checklist.md): Benchmark heaviest tenant's AWAF policy + peak HTTP RPS, TLS TPS & WebSockets inside 4 vCPU / 12 GB RAM (with remote HSL logging). If it fits with headroom -> Dedicated 3-WAF (W1-3 2-tenant) gives hard <= 25% isolation at the same 20-box count! If AWAF needs > 12 GB RAM -> choose Shared 6-WAF (S1+2 full-box, 24 GB) with declarative config-as-code + 1-node canary gating.
+   - Phase 0 Mandatory Gate (enterprise-scenarios/phase0_discovery_and_signoff_checklist.md): Benchmark heaviest tenant's AWAF policy + peak HTTP RPS, TLS TPS & WebSockets inside 4 vCPU / 12 GB RAM (with remote HSL logging). If it fits with headroom -> Dedicated 3-WAF (W1-3 2-tenant) gives dedicated policy isolation at the same 20-box count! If AWAF needs > 12 GB RAM -> choose Shared 6-WAF (S1+2 full-box, 24 GB) with declarative config-as-code + 1-node canary gating.
 
 3. Parallel Zero-Downtime Cutover & Critical r2800 Guardrails:
    - Parallel cutover: Rack & dual-home new r2800s alongside 17.5.x -> validate with 'platform-migrate validate' (K82540512) + cloud-init + AS3/Declarative WAF -> swing 1 tenant, 1 site at a time via GTM/LTM canary with legacy 17.5.x kept warm for instant rollback.
@@ -656,8 +656,8 @@ set_notes(
     """SPEAKER NOTES — SLIDE 6 (TECH-LEAD DISCUSSION 3: VISUAL WAF TOPOLOGY OPTIONS & r2800 FIT)
 
 1. Key Variant Differences to Walk Through with Tech Leads (Plain-English Name -> Code):
-   - Dedicated 3-WAF/tenant (W1-3) vs. Dedicated 2-WAF/tenant (W1-2): W1-3 gives full local N-2 rolling maintenance + hard <= 25% tenant isolation. W1-2 drops the 3rd WAF (saving 8 WAFs = 32 vs. 40), keeping tenant blast radius <= 25%, BUT losing 1 WAF removes 50% of that tenant's capacity and maintenance + 2nd fault removes 100% of that tenant's local WAF tier -> Remote WAF borrow (X2A) is mandatory for 99.95%.
-   - Shared 4-WAF baseline (S1) vs. Shared 6-WAF pool (+2 buffer, S1+2): Adding +2 active WAFs/site ensures 1 node can run isolated canary policy/firmware tests (<= 17% exposure) and 1 node can suffer an unplanned r2800 SSD failure while K=4 nodes still carry 100% peak load with 0% outage.
+   - Dedicated 3-WAF/tenant (W1-3) vs. Dedicated 2-WAF/tenant (W1-2): W1-3 gives full local N-2 rolling maintenance + dedicated tenant isolation. W1-2 drops the 3rd WAF (saving 8 WAFs = 32 vs. 40), preserving tenant isolation, BUT losing 1 WAF removes 50% of that tenant's capacity and maintenance + 2nd fault removes 100% of that tenant's local WAF tier -> Remote WAF borrow (X2A) is mandatory for 99.95%.
+   - Shared 4-WAF baseline (S1) vs. Shared 6-WAF pool (+2 buffer, S1+2): Adding +2 active WAFs/site ensures 1 node can run isolated canary policy/firmware tests (bounded tenant/site user cohort) and 1 node can suffer an unplanned r2800 SSD failure while K=4 nodes still carry peak load if validated; measure user disruption.
    - 2-Node WAF HA Pair (W2b): Simple HA and possible first-failure WebSocket connection mirroring (ONLY with licensed+provisioned LTM+AWAF; max 2 devices; resets on 3rd failover and resets on failback — unchanged in BIG-IP 21.1.x). Leaves 0 local WAF redundancy during maintenance.
    - Preferred 2 + 2 Reserve (W3): Saves only 4 WAFs vs. W1-3 while introducing reserve contention and policy sync drift.
    - Asymmetric 3 Site 1 / 2 Site 2 (W4a): Weak Site 2 DR maintenance headroom.
@@ -681,18 +681,18 @@ header(
     tsize=20.8,
 )
 score_rows = [
-    ("Dedicated 3-WAF / tenant (W1-3)", "16 + 24 = 40\n(20 r2800s @ 2/box*)", "PASS\n(≤ 25% / 1 tenant)", "Very Strong\n(local N-2)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Hardest isolation & N-2;\nhighest box count if 1/box"),
-    ("Dedicated 2-WAF / tenant (W1-2)", "16 + 16 = 32\n(16 r2800s @ 2/box*)", "PARTIAL (≤ 25% ten,\n50% cap loss on 1 fault)", "Moderate\n(needs Remote WAF)", "1 WAF: 0–16s + App auto\nMaint+fault: Remote WAF / Site DR", "Saves 8 WAFs vs 3-WAF;\n0 local N-2 on 4/yr upgrades"),
-    ("Shared 6-WAF (+2 buffer, S1+2)", "16 + 12 = 28\n(20 r2800s full-box*)", "COND. PASS (1 canary\n≤ 17%; needs policy gate)", "Very Strong\n(+2 buffer)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Full 24 GB RAM + canary;\nbad global push can > 25%"),
+    ("Dedicated 3-WAF / tenant (W1-3)", "16 + 24 = 40\n(20 r2800s @ 2/box*)", "Conditional\nTest local user impact", "Very Strong\n(local N-2)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Hardest isolation & N-2;\nhighest box count if 1/box"),
+    ("Dedicated 2-WAF / tenant (W1-2)", "16 + 16 = 32\n(16 r2800s @ 2/box*)", "Conditional\n50% capacity loss", "Moderate\n(needs Remote WAF)", "1 WAF: 0–16s + App auto\nMaint+fault: Remote WAF / Site DR", "Saves 8 WAFs vs 3-WAF;\n0 local N-2 on 4/yr upgrades"),
+    ("Shared 6-WAF (+2 buffer, S1+2)", "16 + 12 = 28\n(20 r2800s full-box*)", "Conditional\nLimit users per cohort", "Very Strong\n(+2 buffer)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Full 24 GB RAM + canary;\nbad global push can > 25%"),
     ("Shared 4-WAF baseline (S1)", "16 + 8 = 24", "TIGHT (1 node = 25%;\nno canary cushion)", "Strong if peak\n≤ 2 WAFs only", "1 WAF: 0–16s + App auto\nMaint+fault (high load): throttled", "Lowest shared WAF count;\nno +2 rolling/canary margin"),
-    ("Preferred 2 + 2 Reserve (W3)", "16 + 20 = 36", "PASS normal /\nMED reserve risk", "Strong\n(if uncontended)", "1–2 WAFs: ~16s via reserve\nContention: Site move / Manual DR", "Dedicated normal path;\nsaves only 4 WAFs; complex"),
+    ("Preferred 2 + 2 Reserve (W3)", "16 + 20 = 36", "Conditional\nTest reserve use", "Strong\n(if uncontended)", "1–2 WAFs: ~16s via reserve\nContention: Site move / Manual DR", "Dedicated normal path;\nsaves only 4 WAFs; complex"),
     ("2-Node HA / Asymmetric (W2b/W4a)", "32 / 36", "PARTIAL (0 maint N-2;\nSite 2 fragile in W4a)", "Moderate /\nAsymmetric", "1st WAF: ~3s HA + App auto\nMaint+fault: Remote WAF / Site DR", "Simple HA / 1st WS mirror;\nno canary or horizontal scale"),
     ("Shared Load Bal + WAF (S2 — OOS)", "4 + 8 = 12", "FAIL (100% —\nall 4 tenants)", "Lowest\nConfidence", "Bad LB/WAF push:\nmins–hrs Manual rollback", "Fewest devices (12);\nbreaks tenant LB & 25% cap"),
 ]
 # y=1.26, headh=0.40, 7 rows * 0.64 = 4.48 => ends at y=6.14 (clean gap before banner at y=6.22!)
 simple_table(
     s,
-    ["Topology Variant (Slide 6 Ref)", "LB + WAF\n(2 sites)", "≤ 25% Impact Cap", "99.95% Tier-1\n(4 chg/yr)", "Longest Outage &\nAuto / Manual", "Key Trade-Off"],
+    ["Topology Variant (Slide 6 Ref)", "LB + WAF\n(2 sites)", "≤ 25% users per tenant/site", "99.95% Tier-1\n(4 chg/yr)", "Longest Outage &\nAuto / Manual", "Key Trade-Off"],
     score_rows,
     0.38,
     1.26,
@@ -736,8 +736,8 @@ set_notes(
    - Whole site loss (X2C): ~46–150s + T6a/T6b Automated R3 for Tier 1 Active/Active apps; minutes to hours (T5 + T4 + T6a/T6b) Manual R4 for Tier 2 passive-startup apps.
 
 2. Why Shared 6-WAF (S1+2) Requires Declarative Governance to Pass the <= 25% Impact Cap:
-   - Hardware failure of 1 node in S1+2 = 0% service impact (5 of 6 nodes still up).
-   - Isolated 1-node canary testing = <= 17% exposure (passes <= 25% cap).
+   - Five of six nodes survive a single fault. Measure interrupted users for each tenant at the site.
+   - Cap distinct canary users at 25% for each tenant at each site, including during maintenance.
    - Risk: Pushing a broken global WAF config/signature update to all 6 nodes at once would impact 100% (all 4 tenants) with silent 403 blocks!
    - Mitigation: Declarative config-as-code (AS3 / Declarative WAF), Parent/Child security policies, Administrative Partitions + Route Domains, Scheduled/Manual ASM Live Updates (liveupdate.allowautoinstallonsecondary=false, K82512024), 7-day staging, business-transaction H6 synthetics, and fast emergency 403 bypass runbook.""",
 )
@@ -850,19 +850,19 @@ header(
     tsize=20.0,
 )
 fd_rows = [
-    ("1. Global DNS (GTM)", "Node: 0–3s\nSite: ~1–3m + App", "Automated", "Dual-site DNS; zone-pinned probers; separate ext/int VIP L7 checks; 30s TTL; upgrade DNS first", "Client: respect DNS TTLs & re-resolve on error • Server: own & version /health/ready contract"),
-    ("2. Network & Edge FW", "Link/peer: 0–10s\nEdge: ~1–3m + App", "Automated", "2×2 HA edge FWs; dual-homed LACP LAGs (no STP); align FW idle timeouts above app pings & keep-alives", "Client: auto retry + jitter & WebSocket reconnect (no manual restart) • Server: tolerate brief drops"),
-    ("3. Tenant Load Bal HA", "1 peer: ~3s + App\nBoth: ~1–3m + App", "Auto (HA / Site)\nManual if no remote", "Redundant HA; stop TCP false-greens; fast dead-socket reject; multi-IP Source NAT + XFF + cert auto-renew", "Client: auto reconnect dropped sockets • Server: idempotent writes on resets; read trusted XFF"),
-    ("4. WAF Pool (AWAF)", "1–2 WAFs: 0–16s\nTier: ~16s Remote", "Auto (Pool/Borrow)\nManual 403 bypass", "Shared 6-WAF or Dedicated 3-WAF; config-as-code (AS3); remote logs + auto rebuild; 1-node canary", "Client: auto WS reconnect (no WAF mirror reliance) • Server: co-own canary & 403 synthetic checks"),
-    ("5. Int. FW & Cloud FW", "Int FW: ~3–10s\nCFW: TBD (Slide 10)", "Auto HA / Site\n(if no false-green)", "Separate internal VIP health from external; L7 probes MUST cross logical CFW (remote WAF cannot bypass CFW)", "Server: expose lightweight /health/ready behind Cloud FW so outage triggers automatic site steering"),
-    ("6. Cloud ELB / Ingress", "Target / HA / Loss:\nTBD (Slide 10)", "Automated\n(measure T10)", "Own single stateful app-node sticky cookie; inject XFF & X-Correlation-ID if terminating TLS; Slow Start + drain", "Server: expose Pod/VM readiness & graceful shutdown hooks (HTTP 503 / drain) for zero-downtime deploys"),
-    ("7. K8s / VM & Deps", "Pod/Node/VM: TBD\nApp B1: ~5–16s B2", "Auto (Local/B2)\nManual DB/Storage", "Enforce multi-node K8s & multi-host VM anti-affinity; stable App B VIP + pre-approved Site 1→2 fallback", "Server: PDB + preStop drain; split critical vs optional deps; circuit breakers; external sessions; rolling DB"),
-    ("8. Whole Site / DR", "Tier 1: ~1–3m+App\nTier 2: mins–hrs", "Auto (Tier 1 Act/Act)\nManual (Tier 2 DR)", "Size Site 2 LB/WAF, Source NAT, Cloud FW & ELB for 100% 4-tenant DR surge; sync policies & certs", "Client: re-resolve cleanly • Server: replicate state & automate startup/DB failover for Tier 1 99.95%"),
+    ("1. Global DNS (GTM)\nDNS peer conditional; shared answer at risk", "Node: 0–3s\nSite: ~1–3m + App", "Automated", "Dual-site DNS; zone-pinned probers; separate ext/int VIP L7 checks; 30s TTL; upgrade DNS first", "Client: respect DNS TTLs & re-resolve on error • Server: own & version /health/ready contract"),
+    ("2. Network & Edge FW\nPeer conditional; pair loss may exceed 25%", "Link/peer: 0–10s\nEdge: ~1–3m + App", "Automated", "2×2 HA edge FWs; dual-homed LACP LAGs (no STP); align FW idle timeouts above app pings & keep-alives", "Client: auto retry + jitter & WebSocket reconnect (no manual restart) • Server: tolerate brief drops"),
+    ("3. Tenant Load Bal HA\nPeer conditional; active VIP at risk", "1 peer: ~3s + App\nBoth: ~1–3m + App", "Auto (HA / Site)\nManual if no remote", "Redundant HA; stop TCP false-greens; fast dead-socket reject; multi-IP Source NAT + XFF + cert auto-renew", "Client: auto reconnect dropped sockets • Server: idempotent writes on resets; read trusted XFF"),
+    ("4. WAF Pool (AWAF)\nUpgrade conditional; 1 of 3 hosts ~33%", "1–2 WAFs: 0–16s\nTier: ~16s Remote", "Auto (Pool/Borrow)\nManual 403 bypass", "Shared 6-WAF or Dedicated 3-WAF; config-as-code (AS3); remote logs + auto rebuild; 1-node canary", "Client: auto WS reconnect (no WAF mirror reliance) • Server: co-own canary & 403 synthetic checks"),
+    ("5. Int. FW & Cloud FW\nInternal path at risk; CFW HA unverified", "Int FW: ~3–10s\nCFW: TBD (Slide 10)", "Auto HA / Site\n(if no false-green)", "Separate internal VIP health from external; L7 probes MUST cross logical CFW (remote WAF cannot bypass CFW)", "Server: expose lightweight /health/ready behind Cloud FW so outage triggers automatic site steering"),
+    ("6. Cloud ELB / Ingress\nDrain conditional; ELB HA unverified", "Target / HA / Loss:\nTBD (Slide 10)", "Automated\n(measure T10)", "Own single stateful app-node sticky cookie; inject XFF & X-Correlation-ID if terminating TLS; Slow Start + drain", "Server: expose Pod/VM readiness & graceful shutdown hooks (HTTP 503 / drain) for zero-downtime deploys"),
+    ("7. K8s / VM & Deps\nDrain conditional; worker / host at risk", "Pod/Node/VM: TBD\nApp B1: ~5–16s B2", "Auto (Local/B2)\nManual DB/Storage", "Enforce multi-node K8s & multi-host VM anti-affinity; stable App B VIP + pre-approved Site 1→2 fallback", "Server: PDB + preStop drain; split critical vs optional deps; circuit breakers; external sessions; rolling DB"),
+    ("8. Whole Site / DR\nShared dependency or site loss at risk", "Tier 1: ~1–3m+App\nTier 2: mins–hrs", "Auto (Tier 1 Act/Act)\nManual (Tier 2 DR)", "Size Site 2 LB/WAF, Source NAT, Cloud FW & ELB for 100% 4-tenant DR surge; sync policies & certs", "Client: re-resolve cleanly • Server: replicate state & automate startup/DB failover for Tier 1 99.95%"),
 ]
 # y=1.24, headh=0.38, 8 rows * 0.56 = 4.48 => ends at y=6.10 (clean gap before banner at y=6.18!)
 simple_table(
     s,
-    ["Fault Domain", "Longest Outage", "Auto / Manual", "Infrastructure Obligations", "Application Obligations (Client Auto / Server Auto)"],
+    ["Layer / 25% assessment", "Longest Outage", "Auto / Manual", "Infrastructure Obligations", "Application Obligations (Client Auto / Server Auto)"],
     fd_rows,
     0.38,
     1.24,
@@ -874,7 +874,7 @@ simple_table(
 )
 add_text(
     s,
-    "Warning: Poorly architected clients (forcing manual user refresh/re-login), manual Tier-2 server/DB DR, expired TLS certs, or unmonitored WAF 403 blocks turn seconds-scale infra failovers into minutes-to-hours outages.",
+    "Example: 600 local users, six virtual WAFs on three hosts, evenly spread. One instance serves 100 (17%). One host serves 200 (33%). The limit is 150 disrupted users. Test the upgrade and host loss separately.",
     0.38,
     6.18,
     12.57,
