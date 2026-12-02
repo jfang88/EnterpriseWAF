@@ -1,3 +1,24 @@
+"""Build the de-duplicated 12-slide Engineering Reference Appendix.
+
+Zero-overlap companion to the 10-slide Executive Briefing (EnterpriseWAF_Executive_Briefing.pptx):
+  - Executive Briefing owns: 3 executive themes (Slides 1-3), the 3 core architecture/options SVGs
+    (Slides 4-6), Topology Scorecard (Slide 7), Sticky/XFF/SNAT Matrix (Slide 8), Joint
+    Responsibility Matrix (Slide 9), and Huawei Private Cloud T9-T12 Placeholders (Slide 10).
+  - Engineering Reference owns ONLY unique engineering deep-dives & lookup appendices (12 slides):
+      Slide 1:  Cross-Deck Index & Engineering Reference Guide
+      Slide 2:  Current Baseline Invariants vs. Target Layer Controls (r2800 / F5OS-A 1.8.0+)
+      Slide 3:  Architecture Planes & Parallel Paths (EnterpriseWAF_Architecture_Planes.svg)
+      Slide 4:  Health-Check Placement & Ownership H1-H6 (EnterpriseWAF_Health_Check_Placement.svg)
+      Slide 5:  BIG-IP DNS (GTM) Probing, Synchronization & Convergence Model
+      Slide 6:  Shared Dependency Failure Cascade vs. Dependency-Local Recovery (XD1)
+      Slide 7:  99.95% Total Availability Budget (Managed + Unmanaged) & Recovery Classes (R0-R4)
+      Slide 8:  Cross-Site Contingency Patterns (X2A, X2B, XD1)
+      Slide 9:  Component Assessment of the 25% User-Impact Rule (Per Tenant / Per Site)
+      Slide 10: Implementation Sequence (Phases 0-6), Six Guardrails (§15D) & Acceptance Gates
+      Slide 11: Appendix A — Recovery Timing Shorthand (T1-T12, incl. T6a/T6b & Huawei T9-T12)
+      Slide 12: Appendix B — Executive Glossary of Acronyms & Architecture Codes
+"""
+
 from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt
@@ -33,6 +54,7 @@ PALEGREEN = RGBColor(235, 248, 233)
 PALEYELLOW = RGBColor(255, 247, 220)
 PALERED = RGBColor(255, 240, 240)
 FONT = "Liberation Sans"
+TOTAL_SLIDES = 12
 
 
 def slide():
@@ -54,6 +76,8 @@ def add_text(
     line=None,
     radius=True,
     anchor=MSO_ANCHOR.MIDDLE,
+    margin_x=0.10,
+    margin_y=0.05,
 ):
     sh = s.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE,
@@ -78,8 +102,8 @@ def add_text(
     tf.clear()
     tf.word_wrap = True
     tf.vertical_anchor = anchor
-    tf.margin_left = tf.margin_right = Inches(0.10)
-    tf.margin_top = tf.margin_bottom = Inches(0.06)
+    tf.margin_left = tf.margin_right = Inches(margin_x)
+    tf.margin_top = tf.margin_bottom = Inches(margin_y)
     p = tf.paragraphs[0]
     p.text = text
     p.alignment = align
@@ -121,8 +145,31 @@ def title(s, t, st=None, tsize=22):
 
 
 def footer(s, n):
-    add_text(s, "End-to-end application delivery — engineering reference appendix", 0.48, 7.20, 5.5, 0.18, 7.8, False, SLATE, radius=False)
-    add_text(s, f"Nov 2026  •  {n}", 11.55, 7.20, 1.25, 0.18, 7.8, False, SLATE, PP_ALIGN.RIGHT, radius=False)
+    add_text(
+        s,
+        "End-to-end application delivery — engineering reference appendix",
+        0.48,
+        7.20,
+        5.8,
+        0.18,
+        7.8,
+        False,
+        SLATE,
+        radius=False,
+    )
+    add_text(
+        s,
+        f"Dec 2026  •  {n} / {TOTAL_SLIDES}",
+        11.20,
+        7.20,
+        1.60,
+        0.18,
+        7.8,
+        False,
+        SLATE,
+        PP_ALIGN.RIGHT,
+        radius=False,
+    )
 
 
 def legend_bar(s, text):
@@ -143,8 +190,8 @@ def legend_bar(s, text):
     )
 
 
-def bullet_block(s, heading, items, x, y, w, h, fill=LIGHT, line=MID, headfill=NAVY, fs=10.5):
-    add_text(s, heading, x, y, w, 0.42, 12.5, True, WHITE, PP_ALIGN.CENTER, headfill, headfill)
+def bullet_block(s, heading, items, x, y, w, h, fill=LIGHT, line=MID, headfill=NAVY, fs=10.5, space_after=7):
+    add_text(s, heading, x, y, w, 0.42, 12.0, True, WHITE, PP_ALIGN.CENTER, headfill, headfill)
     sh = s.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE,
         Inches(x),
@@ -169,17 +216,17 @@ def bullet_block(s, heading, items, x, y, w, h, fill=LIGHT, line=MID, headfill=N
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.text = "• " + item
         p.alignment = PP_ALIGN.LEFT
-        p.space_after = Pt(7)
+        p.space_after = Pt(space_after)
         p.font.name = FONT
         p.font.size = Pt(fs)
         p.font.color.rgb = DARK
 
 
-def simple_table(s, headers, rows, x, y, colw, rowh=0.46, fs=9.2, headh=None, aligns=None):
+def simple_table(s, headers, rows, x, y, colw, rowh=0.46, fs=9.2, headh=None, aligns=None, margin_x=0.08, margin_y=0.04):
     hh = headh if headh is not None else rowh
     xx = x
     for i, h in enumerate(headers):
-        add_text(s, h, xx, y, colw[i], hh, fs + 0.3, True, WHITE, PP_ALIGN.CENTER, NAVY, NAVY)
+        add_text(s, h, xx, y, colw[i], hh, fs + 0.3, True, WHITE, PP_ALIGN.CENTER, NAVY, NAVY, margin_x=margin_x, margin_y=margin_y)
         xx += colw[i]
     yy = y + hh
     for r, row in enumerate(rows):
@@ -187,21 +234,23 @@ def simple_table(s, headers, rows, x, y, colw, rowh=0.46, fs=9.2, headh=None, al
         f = LIGHT if r % 2 == 0 else WHITE
         for i, v in enumerate(row):
             al = aligns[i] if aligns else PP_ALIGN.CENTER
-            add_text(s, str(v), xx, yy, colw[i], rowh, fs, False, DARK, al, f, MID)
+            add_text(s, str(v), xx, yy, colw[i], rowh, fs, False, DARK, al, f, MID, margin_x=margin_x, margin_y=margin_y)
             xx += colw[i]
         yy += rowh
 
 
-# Slide 1 — Engineering Reference Appendix Overview (Paired with 10-Slide Executive Briefing)
+# =============================================================================
+# Slide 1 — Cross-Deck Navigation Index & Engineering Reference Guide
+# =============================================================================
 s = slide()
 add_text(
     s,
     "Engineering Reference Appendix — Resilient App Delivery",
-    0.5,
-    0.42,
-    12.3,
-    0.62,
-    25.5,
+    0.50,
+    0.34,
+    12.33,
+    0.60,
+    24.5,
     True,
     WHITE,
     PP_ALIGN.LEFT,
@@ -210,88 +259,88 @@ add_text(
 )
 add_text(
     s,
-    "Detailed technical companion to the 10-slide Executive Briefing • BIG-IP 17.5.x → r2800 (21.1.x+) • Tier-1 99.95% & ≤ 25% impact",
+    "Zero-overlap technical companion to the 10-slide Executive Briefing  •  BIG-IP 17.5.x → r2800 (F5OS-A 1.8.0+ / 21.1.x+)  •  99.95% & ≤ 25% per tenant/site",
     0.52,
-    1.14,
+    1.00,
     12.30,
-    0.42,
-    12.0,
+    0.36,
+    10.8,
     False,
     NAVY,
     radius=False,
 )
 bullet_block(
     s,
-    "Joint responsibility & App Tiering",
+    "Deck 1: Executive Briefing (10 Slides — Live Meeting Deck)",
     [
-        "Infrastructure teams deliver resilient, rolling-upgradeable tiers, deterministic SNAT/XFF/Correlation-ID headers, automated TLS certs & config-as-code.",
-        "App teams deliver Tier 1 Active/Active architecture (T6a client auto-retry + jitter, T6b externalized state) and own L7 readiness contracts.",
-        "99.95% (managed + unmanaged, Tier 1 eligible) & ≤ 25% impact cap: evaluate S1+2 (6/site, 24 GB) vs. W1-3 (both 20 r2800s on rebuild).",
+        "Slides 1–3: Plain-English Executive Themes (Joint responsibility, 99.95% Tier-1, ≤ 25% per tenant/site, layered health, shortlist & 90-day plan)",
+        "Slide 4: Current-State End-to-End Topology SVG (spanning logical CFW edge across Site 1 & Site 2)",
+        "Slide 5: Target Layered Health-Monitoring Topology SVG (H2/H3/H4/H6 + app readiness contract)",
+        "Slide 6: Visual WAF Topology Options SVG (W1-3/W1-2, W2–W4, S1/S1+2, S2 & confirmed r2800 standard)",
+        "Slide 7: Plain-English Topology Variant Scorecard (≤ 25% per tenant/site, 99.95%, outage & trade-offs)",
+        "Slide 8: End-to-End Path Consistency Matrix (sticky sessions, client-IP XFF, Source NAT & speed)",
+        "Slide 9: Joint Responsibility Matrix by Fault Domain (Infra vs. App obligations + 25% summary)",
+        "Slide 10: Huawei Private-Cloud Recovery Placeholders (CFW T9, ELB T10, K8s T11 & VM T12 — TBD)",
     ],
-    0.55,
-    1.80,
-    3.92,
-    3.38,
-    GREEN,
-    MID,
-    NAVY,
-    9.4,
-)
-bullet_block(
-    s,
-    "Health & recovery at the right layer",
-    [
-        "Use 6 coordinated health layers (H1–H6) so infra & app teams architect against clear contracts, not guesswork.",
-        "BIG-IP DNS (GTM) owns global site choice via L7 external & internal VIP health with Specific Prober Pools.",
-        "LTM & Cloud ELB eject failed nodes locally (Action=Reject; VS Reject on all-down) and pass/inject XFF & sticky cookies cleanly.",
-    ],
-    4.70,
-    1.80,
-    3.92,
-    3.38,
+    0.50,
+    1.50,
+    5.96,
+    4.28,
     CYAN,
     MID,
     NAVY,
-    9.4,
+    9.0,
+    space_after=5,
 )
 bullet_block(
     s,
-    "Key technical & operational risks",
+    "Deck 2: This Engineering Reference (12 Slides — Deep-Dives)",
     [
-        "Phase 0 checklist: validate current 17.5.x GTM monitors, NAT maps (K14707), TLS/mTLS certs, r2800 RAM/TPS & Huawei Cloud T9–T12.",
-        "TCP port-up checks (K40554304), expired certs & WAF false-positive 403 blocks cause 100% outages while ports look green.",
-        "2-WAF designs (W1-2/W2b) lose local N-2 during 4/yr upgrades; S1+2 needs declarative AS3 + 1-node canary gates to stay ≤ 25%.",
+        "Slide 2: Current Baseline Invariants vs. Target Layer Controls & Confirmed r2800 Hardware Envelope",
+        "Slide 3: Architecture Planes & Parallel Paths SVG (Client/DNS control plane vs. External/Internal paths)",
+        "Slide 4: Health-Check Placement & Team Ownership SVG (H1–H6 + official MyF5 KB guardrails)",
+        "Slide 5: BIG-IP DNS (GTM) Probing, Sync & 7-Stage Convergence Model (Specific Prober Pools)",
+        "Slide 6: Shared Dependency Failure Cascade vs. Dependency-Local Recovery (App A/D → B1/B2 → C, XD1)",
+        "Slide 7: 99.95% Combined Availability Budget (Managed + Unmanaged) & Recovery Classes (R0–R4)",
+        "Slide 8: Cross-Site Contingency Patterns (X2A Remote WAF, X2B Front-End Route-Back & XD1)",
+        "Slide 9: 12-Layer Component Assessment of the 25% User-Impact Rule (Virtual WAF vs. Physical Host)",
+        "Slide 10: Implementation Sequence (Phases 0–6), Six Guardrails (§15D) & Acceptance Gates",
+        "Slides 11–12: Appendix A (T1–T12 Timing Shorthand, incl. T6a/T6b) & Appendix B (Full Glossary)",
     ],
-    8.85,
-    1.80,
-    3.92,
-    3.38,
-    PALEYELLOW,
-    ORANGE,
-    NAVY,
-    9.4,
+    6.86,
+    1.50,
+    5.97,
+    4.28,
+    PALEGREEN,
+    RGBColor(92, 164, 82),
+    TEAL,
+    8.6,
+    space_after=4,
 )
 add_text(
     s,
-    "How to use: Present the plain-English 10-slide Executive Briefing in leadership meetings; use this 18-slide Engineering Reference Appendix for architecture deep-dives, KBs, T1–T12 & Cloud placeholders (Slides 16–17) & Glossary (Slide 18).",
-    0.55,
-    5.42,
-    12.22,
+    "Single-Source Rule: Diagrams, scorecards, and cloud placeholders appear ONCE across the two decks to prevent drift. Present Deck 1 in live reviews; open Deck 2 for engineering deep-dives, F5 KBs, 25% physical-host assessment, and code lookups.",
+    0.50,
+    5.94,
+    12.33,
     0.76,
-    10.1,
+    9.6,
     True,
     NAVY,
     PP_ALIGN.CENTER,
-    PALEGREEN,
-    RGBColor(92, 164, 82),
+    PALEYELLOW,
+    GOLD,
 )
 legend_bar(
     s,
-    "Key:  GTM = BIG-IP DNS  •  LTM = Local Traffic Manager  •  VIP/VS = Virtual IP/Server  •  ELB = Cloud Load Balancer  •  H1–H6 = Health layers  •  S1+2/W1-3/W1-2/W2b = WAF topologies  •  T6a/T6b = Client/Server app recovery  •  SNAT/XFF = Source NAT / Client IP",
+    "Authoritative Sources:  current_architecture_and_invariants.md (CURRENT)  •  future_architecture_improvements.md (TARGET)  •  phase0_discovery_and_signoff_checklist.md (DAYS 1–30)",
 )
 footer(s, 1)
 
-# Slide 2 — Separate Current Invariants from Target Controls (+ Joint Responsibility)
+
+# =============================================================================
+# Slide 2 — Separate Current Invariants from Target Controls (+ r2800 Standard)
+# =============================================================================
 s = slide()
 title(
     s,
@@ -302,12 +351,12 @@ bullet_block(
     s,
     "CURRENT baseline & enterprise invariants",
     [
-        "2 sites; edge GTM cluster/site; 2×2 HA edge FWs & separate internal FW (NetSec); Cloud FW → ELB (Cloud); App A/B/C/D (Apps)",
-        "F5/ADC: tenant LTM HA pairs (2/tenant/site) + WAF tier (Phase 1 focus) on BIG-IP 17.5.x (EoTS Jan 2029)",
+        "2 sites; edge GTM cluster/site; 2×2 HA edge FWs & separate internal FW (NetSec); logical CFW → ELB (Cloud); App A/B/C/D (Apps)",
+        "F5/ADC: tenant LTM HA pairs (2/tenant/site) + WAF tier (Phase 1 focus) on BIG-IP 17.5.x (EoTS Jan 1, 2029, K15643)",
         "Invariant — Client IP tracking: some apps require real external IP (via no-SNAT, SNAT+XFF at 1st L7 hop, or ELB-injected headers)",
         "Invariant — App classes: stateless (AT1), stateful + potential sticky sessions (AT2), WebSockets (AT3), non-web L4 (AT4)",
         "Targets: 99.95% combined (managed + unmanaged) & ≤ 25% of active users disrupted per tenant per site",
-        "Unknown / validate in Phase 0: current GTM monitor depth, probers, TLS termination, SNAT & sticky-session config",
+        "Unknown / validate in Phase 0: current GTM monitor depth, probers, TLS termination, SNAT, sticky config & Huawei T9–T12",
     ],
     0.55,
     1.16,
@@ -316,18 +365,18 @@ bullet_block(
     LIGHT,
     MID,
     NAVY,
-    9.7,
+    9.5,
 )
 bullet_block(
     s,
     "TARGET controls (Joint Infra + App) & r2800 rebuild",
     [
-        "Infra — Layered L7 health (H1–H6), Specific Prober Pools, NAT Translation maps & separate ext/int VIP state",
+        "Infra — Layered L7 health (H1–H6), Specific Prober Pools (K08433560), NAT Translation maps (K14707) & separate ext/int VIP state",
         "Infra — Consistent sticky path (ELB cookie + LTM OneConnect/CARP), multi-IP SNAT Pools, XFF/ELB header injection & App B XD1",
         "App — Own /health/ready + Receive Disable drain (K12818), client auto-recovery (T6a) & externalized server state (T6b)",
         "Topology — S1+2 (4+2=6 WAFs/site for rolling + outage + canary) vs. W1-3 (test local user impact); W1-2 needs X2A",
-        "Confirmed rebuild: rSeries r2800 pizza boxes ONLY (F5OS-A 1.8.0+; max 2 tenants/box; no blade chassis)",
-        "r2800 guardrails: single 480 GB SSD (no RAID-1) + no STP → K+2 spread, remote HSL logs, LACP LAGs & cloud-init",
+        "Confirmed rebuild: rSeries r2800 pizza boxes ONLY (F5OS-A 1.8.0+; max 2 tenants/box; BIG-IP 21.1.x+; no blade chassis)",
+        "r2800 guardrails: single 480 GB SSD (no RAID-1) + no FPGA + no STP (K000152319) → K+2 spread, remote HSL, LACP LAGs & cloud-init",
     ],
     6.86,
     1.16,
@@ -336,7 +385,7 @@ bullet_block(
     PALEGREEN,
     RGBColor(92, 164, 82),
     TEAL,
-    9.7,
+    9.5,
 )
 add_text(
     s,
@@ -354,21 +403,27 @@ add_text(
 )
 legend_bar(
     s,
-    "Key:  AT1–AT4 = Stateless/Stateful/WebSocket/L4  •  XD1 = App B1→B2 fallback  •  X2A = Remote WAF borrow  •  CARP = Stateless hash  •  STP = Spanning Tree (unsupported on r2800)  •  LACP LAG = Link Aggregation  •  T6a/T6b = Client/Server recovery",
+    "Key:  AT1–AT4 = Stateless/Stateful/WebSocket/L4  •  XD1 = App B1→B2 fallback  •  X2A = Remote WAF borrow  •  CARP = Stateless hash  •  STP = Spanning Tree (unsupported on r2800)  •  T6a/T6b = Client/Server recovery",
 )
 footer(s, 2)
 
-# Slides 3, 4, 5, 6 — Populated by replace_engineering_reference_slides.py from authoritative SVGs
+
+# =============================================================================
+# Slides 3 & 4 — Populated by replace_engineering_reference_slides.py from SVGs
+# (Architecture Planes + Health-Check Placement H1-H6; the 3 core topology/options
+#  SVGs live uniquely in Executive Briefing Slides 4-6 to prevent deck overlap!)
+# =============================================================================
 for _placeholder_title in (
     "Slide 3 placeholder — replaced by EnterpriseWAF_Architecture_Planes.svg",
-    "Slide 4 placeholder — replaced by EnterpriseWAF_End_to_End_Topology.svg",
-    "Slide 5 placeholder — replaced by EnterpriseWAF_Target_Health_Monitoring.svg",
-    "Slide 6 placeholder — replaced by EnterpriseWAF_Health_Check_Placement.svg",
+    "Slide 4 placeholder — replaced by EnterpriseWAF_Health_Check_Placement.svg",
 ):
     s = slide()
     add_text(s, _placeholder_title, 1.0, 3.2, 11.3, 0.6, 14, False, SLATE, PP_ALIGN.CENTER, radius=False)
 
-# Slide 7 — GTM Probing & Convergence
+
+# =============================================================================
+# Slide 5 — BIG-IP DNS (GTM) Probing, Synchronization & Convergence Model
+# =============================================================================
 s = slide()
 title(
     s,
@@ -448,9 +503,12 @@ legend_bar(
     s,
     "Key:  GTM = BIG-IP DNS  •  LTM = Local Traffic Manager  •  VIP = Virtual IP  •  TTL = DNS cache lifetime  •  big3d = F5 health agent  •  T6a = Client recovery (auto vs manual user steps)  •  T6b = Server app/state recovery",
 )
-footer(s, 7)
+footer(s, 5)
 
-# Slide 8 — Shared Dependency Cascade
+
+# =============================================================================
+# Slide 6 — Shared Dependency Cascade vs. Dependency-Local Recovery (XD1)
+# =============================================================================
 s = slide()
 title(
     s,
@@ -518,32 +576,18 @@ legend_bar(
     s,
     "Key:  XD1 = Dependency-local recovery (App A/D stay in Site 1 using remote App B2)  •  H5 = Shared dependency health layer  •  GTM = BIG-IP DNS  •  VIP = Virtual IP  •  LTM Reject (K15095) = Immediate TCP reset on failed member",
 )
-footer(s, 8)
+footer(s, 6)
 
-# Slide 9 — Populated by replace_engineering_reference_slides.py from EnterpriseWAF_Topology_Options.svg (visual diagrams for W1-W4, S1-S2, F5OS!)
-s = slide()
-add_text(
-    s,
-    "Slide 9 placeholder — replaced by EnterpriseWAF_Topology_Options.svg",
-    1.0,
-    3.2,
-    11.3,
-    0.6,
-    14,
-    False,
-    SLATE,
-    PP_ALIGN.CENTER,
-    radius=False,
-)
 
-# Slide 10 — 99.95% Availability (Managed + Unmanaged Outages) & Recovery Classes (R0-R4 Explained!)
+# =============================================================================
+# Slide 7 — 99.95% Total Availability (Managed + Unmanaged) & Recovery Classes
+# =============================================================================
 s = slide()
 title(
     s,
     "99.95% total availability (managed + unmanaged outages)",
     "Target benchmark (active WAF pool + layered L7 + X2A/XD1); at 4 changes/yr per stack (~36 waves/yr), every tier must roll cleanly.",
 )
-# Left panel: 99.95% Total Budget + inline Recovery Class Key (R0-R4)
 add_text(s, "99.95% TOTAL budget", 0.45, 1.16, 3.35, 0.36, 12.2, True, WHITE, PP_ALIGN.CENTER, NAVY, NAVY)
 add_text(
     s,
@@ -603,7 +647,6 @@ rows = [
     ("Shared App B local failure", "App B service VIP fallback (H5 / XD1)", "R2 (XD1 local stay)"),
     ("Whole site failure", "BIG-IP DNS (GTM) + Site 2 DR", "R3 (or R4 if manual)"),
 ]
-# y=1.16, headh=0.42, 8 rows * 0.54 = 4.32 => ends at y=5.90 (clean gap before banner at y=6.06!)
 simple_table(
     s,
     ["Outage / failure event", "Best recovery domain & tier", "Target recovery class"],
@@ -633,9 +676,12 @@ legend_bar(
     s,
     "Key:  H2/H3/H4/H5 = Local / External VIP / Internal VIP / App B health layers  •  X2A/X2B/XD1 = Remote WAF / Remote Front-End / App B fallback  •  K+2 = Peak + 2 active WAFs  •  T6a = Client recovery (auto vs manual user steps)",
 )
-footer(s, 10)
+footer(s, 7)
 
-# Slide 11 — Cross-Site Contingency Capability (Target R2 Patterns)
+
+# =============================================================================
+# Slide 8 — Cross-Site Contingency Capability (Target R2 Patterns)
+# =============================================================================
 s = slide()
 title(
     s,
@@ -718,72 +764,97 @@ legend_bar(
     s,
     "Key:  R2 = Auto cross-site component recovery  •  X2A = Remote WAF borrow  •  X2B = Remote front-end route-back  •  XD1 = App B1→B2 fallback  •  X2C = Full site DR  •  SNAT = Source NAT  •  XFF = X-Forwarded-For  •  CFW = Cloud FW",
 )
-footer(s, 11)
+footer(s, 8)
 
-# Slide 12 — End-to-End Multi-Layer Path Consistency, Sticky Sessions, Client-IP Headers, SNAT & Throughput (AT1-AT4)
+
+# =============================================================================
+# Slide 9 — Component Assessment of the 25% User-Impact Rule (Per Tenant/Site)
+# =============================================================================
 s = slide()
 title(
     s,
-    "End-to-end sticky sessions, client-IP headers, SNAT & throughput",
-    "Target multi-layer alignment (Network/FW → LTM → WAF → CFW/ELB → App): high throughput in steady state + clean T6a/T6b recovery.",
-    tsize=20.0,
+    "Component assessment: ≤ 25% user impact per tenant per site",
+    "Evaluate each tenant & site independently across drained maintenance, abrupt physical host loss, and shared policy/service faults (future_architecture_improvements.md §15C).",
+    tsize=19.4,
 )
-at_rows = [
+impact_rows = [
     (
-        "AT1:\nStateless\nWeb / API",
-        "5-tuple LACP LAG (no STP); f5-tcp-wan/lan + TLS 1.3 reuse; OneConnect + Least Conn (or CARP); SNAT Pool + strip/inject XFF if LTM terminates TLS",
-        "Stateless active pool; Trust XFF (K4816); server keep-alive + TLS cache to ELB; disable extra WAF caching/gzip to save r2800 CPU",
-        "Least Conn / LOR; no sticky cookie; preserve/append XFF (inject own XFF if ELB terminates TLS); fast H2 eject + graceful drain",
-        "T6a: automated client retry/backoff + DNS re-lookup; T6b: stateless service, external state only, idempotent writes; read trusted XFF",
+        "External FW & leased lines",
+        "Conditional (member HA)\nChallenge (pair / route)",
+        "Map active users to ingress paths; if 1 pair carries 50% of local users, pair loss breaches 25%. Test stateful takeover & alternate routing from outside the FW.",
     ),
     (
-        "AT2:\nStateful\nWeb",
-        "f5-tcp-wan/lan + OneConnect (mandatory so Keep-Alive honors cookies, K7964); LTM→WAF stateless CARP (K11362); SNAT Pool + XFF (K9816)",
-        "Pass ELB/app sticky cookie untouched; Trust XFF; keep-alive + TLS reuse to ELB; Disabled / Receive Disable (K12818) drains sticky flows",
-        "Single app-node sticky owner: ELB/Ingress cookie routes ANY WAF node to exact right App Node; preserve/inject XFF; Slow Start + drain",
-        "T6a: silent re-auth/retry (avoid manual user re-login!); T6b: externalized/replicated session store (Redis/DB) makes sticky a speed opt, not SPOF",
+        "External / internal DNS & GTM",
+        "Conditional (1 DNS peer)\nChallenge (bad answer / VIP)",
+        "Test fresh lookups vs. existing connections independently across ext/int resolvers; track original site's cohort through DNS TTL expiry & reconnect.",
     ),
     (
-        "AT3:\nWebSocket /\nReal-Time",
-        "FW/NAT idle timeouts > app ping; WebSocket profile (K84421441); NEVER enable OneConnect (K000151124); Action=Reject (K15095); SNAT Pool + XFF",
-        "WebSocket profile + AWAF policy (K000140381); Trust XFF; no mirroring on N>2 pools (2-device / no-failback limit unchanged in 21.1)",
-        "Pin established WS TCP stream to target node; ELB idle timeout > ping; preserve/inject XFF on Upgrade; fast reset on crash",
-        "T6a (mandatory): client reconnect + backoff/jitter + re-auth + resubscribe + gap replay (or users hit manual refresh!); T6b: broker/state resume",
+        "Tenant LTM HA pair",
+        "Conditional (peer upgrade)\nChallenge (active VIP / pair)",
+        "One active traffic group may serve 100% of local cohort; test VIP takeover with in-flight writes & WebSockets (repeat per tenant for S2; N/A for W2a/W4b).",
     ),
     (
-        "AT4:\nNon-Web /\nLayer-4",
-        "Perf L4 VS + FastL4 (K09948701, SW TMM on r2800); Source-IP/CARP; inline no-SNAT for IP ACLs/FTP (K15249), else SNAT Pool + PROXY Proto",
-        "Bypasses external WAF tier (where permitted by policy) to avoid L7 proxy overhead & non-HTTP protocol breakage",
-        "CFW stateful allow + L4 ELB (NLB/TCP passthrough) keeping raw IP or PROXY Protocol; 5-tuple/Source-IP hash; fast H2 removal",
-        "T6a: protocol-native reconnect + DNS/service re-resolution; T6b: safe transaction replay, pool reset & PROXY Protocol parsing if behind SNAT",
+        "WAF — Dedicated W1-3",
+        "Conditional (drained node)\nChallenge (abrupt host loss)",
+        "With 3 equally loaded hosts, 1 carries ~33% of local flows (>25%). Test hard physical host loss & maintenance+fault separately from drained instance upgrade.",
+    ),
+    (
+        "WAF — Shared S1 / S1+2",
+        "Conditional (gated canary)\nChallenge (host / policy)",
+        "4 or 6 equal hosts carry 25% or ~17% when evenly spread; with 1 of 4 drained, next host carries ~33%. Global policy push can block 100% of a tenant.",
+    ),
+    (
+        "Other WAFs (W1-2/W2/W3/W4/S2)",
+        "Challenge (W1-2/W2/W3/W4)\nFails (S2 shared LTM+WAF)",
+        "W1-2 & W3 can place ~50% on 1 of 2 active nodes; test W3 reserve contention, W2 active-owner loss, W4 per-site layout; S2 shares LTM + WAF blast radius.",
+    ),
+    (
+        "Internal FW & Logical CFW (T9)",
+        "Conditional (Int FW HA)\nUnverified (CFW HA / 2-site)",
+        "Test internal user/app paths independently; map physical members beneath logical 2-site CFW edge; X2A remote WAF still cannot bypass a failed local CFW.",
+    ),
+    (
+        "Cloud ELB / Ingress (T10)",
+        "Conditional (backend drain)\nUnverified (ELB HA / VIP)",
+        "Compare sticky vs. non-sticky users; test backend target removal, ELB dataplane HA takeover & whole-listener loss separately; measure T10 + T6.",
+    ),
+    (
+        "Kubernetes Pod / Worker (T11)",
+        "Conditional (drained Pod)\nChallenge (worker / rollout)",
+        "Map Pods to workers & users; test readiness & preStop/PDB drain, then remove a worker with all its Pods; verify surviving capacity, sessions & reconnects.",
+    ),
+    (
+        "VM/Host (T12) & Shared Deps/Site",
+        "Conditional (drained VM)\nChallenge (host / App B / site)",
+        "Verify multi-host VM anti-affinity; host VM HA restart restores capacity after disruption; critical App B or site loss can expose 100% of original cohort.",
     ),
 ]
-# y=1.10, headh=0.40, 4 rows * 1.04 = 4.16 => ends at y=5.66 (clean gap before banner at y=5.78!)
+# y=1.04, headh=0.34, 10 rows * 0.45 = 4.50 => ends at y=5.88 (clean gap before banner at y=5.96!)
 simple_table(
     s,
     [
-        "App Class",
-        "Network, LTM & SNAT",
-        "WAF Pool (AWAF)",
-        "CFW & Cloud ELB",
-        "Application Tier (T6a Client / T6b Server)",
+        "Layer & Component",
+        "Design Assessment",
+        "What Determines Pass / Fail for One Tenant at One Site (Phase 0 Acceptance Evidence)",
     ],
-    at_rows,
+    impact_rows,
     0.38,
-    1.10,
-    [1.36, 3.12, 2.62, 2.72, 2.75],
-    rowh=1.04,
-    fs=7.9,
-    headh=0.40,
-    aligns=[PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
+    1.04,
+    [2.38, 2.28, 7.91],
+    rowh=0.45,
+    fs=7.4,
+    headh=0.34,
+    aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
+    margin_x=0.07,
+    margin_y=0.03,
 )
 add_text(
     s,
-    "Client-IP & SNAT Rules: First L7 TLS terminator (LTM, WAF, or Cloud ELB) strips untrusted XFF & injects real client IP (if ELB terminates TLS, upstream must keep raw IP or pass PROXY Protocol). Use multi-IP SNAT Pools (not Automap — ~65k port cap/IP, K7820/K8246) for L3 asymmetry, X2A/X2B & LTM→AWAF OneConnect (K9816). Never mix OneConnect with WebSocket (K000151124) or HTTP/2 full-proxy (K95032535).",
+    "Illustrative Placement Example: 600 local users across 6 virtual WAFs on 3 hosts = 100/instance (16.7% ≤ 25%) vs. 200/host on abrupt host loss (33.3% > 150-user cap = FAIL). In the 2-tenant-per-r2800 layout (3 hosts), 1 physical host loss exposes ~33% of EACH tenant's flows — test drain vs. physical host loss separately.",
     0.38,
-    5.78,
+    5.96,
     12.57,
-    0.88,
+    0.78,
     8.2,
     True,
     NAVY,
@@ -793,230 +864,14 @@ add_text(
 )
 legend_bar(
     s,
-    "Key:  AT1–AT4 = App classes (Stateless/Stateful/WS/L4)  •  T6a = Client recovery  •  T6b = Server app recovery  •  CARP = Stateless hash  •  SNAT = Source NAT  •  XFF = X-Forwarded-For  •  H2 = Local pool health  •  LACP = Link agg",
+    "Assessment Key:  Meets = ≤25% observed  •  Conditional = recovery path can meet rule  •  Challenge = credible event can exceed 25%  •  Unverified = evidence missing  •  Count distinct disrupted users once across retries",
 )
-footer(s, 12)
+footer(s, 9)
 
-# Slide 13 — Four-Tenant Topology Variant Scorecard (25% Impact, 99.95%, Longest Outage, Auto/Manual, Pros/Cons)
-s = slide()
-title(
-    s,
-    "Topology variant scorecard: 25% impact, 99.95% & longest outage",
-    "4-tenant / 2-site LTM + WAF comparison (excludes GTM & FWs) including W1-2 sub-variant & S1+2 (rolling + outage + canary).",
-    tsize=20.2,
-)
-score_rows = [
-    (
-        "W1-3 (3 WAF/tenant/site)",
-        "16 + 24 = 40",
-        "Conditional: ~33% of flows per node",
-        "Very Strong (N-2)",
-        "1–2 WAF: 0–16s+T6a/b (Auto R0/R1)\nFull tier: ~16s X2A / ~46–150s R3",
-        "Pro: tenant isolation & 24 GB RAM\nCon: highest box count (40 units)",
-    ),
-    (
-        "W1-2 sub-variant (2 WAF/tenant)",
-        "16 + 16 = 32",
-        "Conditional: 50% capacity loss",
-        "Moderate (needs X2A)",
-        "1 WAF: 0–16s+T6a/b (Auto R1); Maint+fault:\n~16s X2A / ~46–150s R3 / T5 Manual DR",
-        "Pro: saves 8 WAFs vs W1-3\nCon: 0 local N-2 on 4/yr upgrades",
-    ),
-    (
-        "r2800 2-tenant F5OS (W1-3)*",
-        "8* + 12* = 20*",
-        "Conditional: test both tenants",
-        "Very Strong (if ≤12 GB)",
-        "1 box/host reboot: 0–16s+T6a/b (Auto R0/R1)\nMulti-box: ~16s X2A / R3 / Manual T5",
-        "Pro: halves W1-3 to 20 r2800s\nCon: 12 GB RAM cap; 2 tenants/box",
-    ),
-    (
-        "S1+2 (4+2=6 shared WAF/site)*",
-        "16 (8*) + 12 = 28 (20*)",
-        "Conditional: cap users per tenant/site",
-        "Very Strong (+2 buffer)",
-        "1–2 WAF (roll+SSD+canary): 0–16s+T6a/b\nFull tier: ~16s X2A / ~46–150s R3 (4-ten)",
-        "Pro: full 24 GB RAM + canary/N-2 @ 20*\nCon: bad global push can >25%",
-    ),
-    (
-        "S1 base (4 shared WAF/site)",
-        "16 + 8 = 24",
-        "TIGHT (1 node = 25%; no canary cushion)",
-        "Strong if K≤2 only",
-        "1 WAF: 0–16s+T6a/b (Auto R1); Maint+fault\n(K>2): throttled / X2A / Manual T5",
-        "Pro: lowest shared WAF count (8)\nCon: no +2 rolling/canary margin",
-    ),
-    (
-        "W3 (2 pref + 2 reserve/site)",
-        "16 + 20 = 36",
-        "Conditional: test reserve use",
-        "Strong (if free)",
-        "1–2 WAF: ~16s+T6a/b via reserve (Auto PG)\nContention/drift: R2/R3 or Manual T5",
-        "Pro: dedicated normal path\nCon: saves only 4 WAFs; complex",
-    ),
-    (
-        "W2b (DSC pair) / W4a (asym)",
-        "16+16=32 / 16+20=36",
-        "PARTIAL (0 maint N-2; W4a S2 fragile)",
-        "Moderate / Asym.",
-        "1st WAF: ~3s T1 (Auto); Maint+fault:\n~16s X2A / R3 / Manual T5 (+WS reset)",
-        "Pro: simple HA / 1st-fault WS mirror\nCon: no canary or horizontal scale",
-    ),
-    (
-        "S2 (Shared LTM+WAF — OOS)",
-        "4 + 8 = 12",
-        "FAIL (100% — all 4 tenants at risk)",
-        "Lowest Confidence",
-        "1 peer: ~3–16s (Auto); Bad LTM/WAF push:\nmins–hrs Manual T5 across all 4 tenants",
-        "Pro: lowest device count (12)\nCon: breaks tenant LTM & 25% cap",
-    ),
-]
-# y=1.08, headh=0.38, 8 rows * 0.54 = 4.32 => ends at y=5.78 (clean gap before banner at y=5.88!)
-simple_table(
-    s,
-    [
-        "Topology Variant (Slide 9)",
-        "LTM + WAF\n(2 sites)",
-        "≤ 25% users per tenant/site",
-        "99.95%\n(4 chg/yr)",
-        "Longest Outage & Auto / Manual",
-        "Key Pros / Cons",
-    ],
-    score_rows,
-    0.38,
-    1.08,
-    [2.48, 1.36, 1.90, 1.32, 3.01, 2.50],
-    rowh=0.54,
-    fs=7.4,
-    headh=0.38,
-    aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
-)
-add_text(
-    s,
-    "*Confirmed r2800 rebuild (no blade chassis): BOTH W1-3 (2-tenant F5OS @ 4c/12G) AND S1+2 (full-box @ 8c/24G) land at 20 r2800s total (8 LTM @ 2/box + 12 WAF). Whole-site DR is Auto R3 (~46–150s+T6a/b) for Active/Active or Manual R4/T5 (mins–hrs) for passive-startup apps.",
-    0.38,
-    5.88,
-    12.57,
-    0.80,
-    8.4,
-    True,
-    NAVY,
-    PP_ALIGN.CENTER,
-    PALEYELLOW,
-    GOLD,
-)
-legend_bar(
-    s,
-    "Key:  W1-3/W1-2 = Dedicated 3 or 2 WAF/site  •  S1/S1+2 = Shared 4 or 6 WAF/site  •  S2 = Shared LTM+WAF (OOS)  •  X2A = Remote WAF  •  R0–R4 = Recovery classes  •  T1/T5/T6a/T6b = HA/Manual/Client/Server recovery",
-)
-footer(s, 13)
 
-# Slide 14 — Joint Responsibility & Fault-Domain Recovery Matrix (Infra vs. App per Layer)
-s = slide()
-title(
-    s,
-    "Joint responsibility: infra & app obligations per fault domain",
-    "Infrastructure delivers resilient layers & accurate health steering; App teams deliver T6a (client) & T6b (server) recovery at every fault domain.",
-    tsize=20.5,
-)
-fd_rows = [
-    (
-        "1. DNS / BIG-IP GTM\nDNS peer conditional; shared answer at risk",
-        "Node: 0–3s\nSite: ~46–150s+T6a/b",
-        "Automated\n(R1 / R3)",
-        "Dual-site GTM; Specific Prober Pools (K08433560); NAT Translation maps (K14707); separate ext/int wide-IPs; 30s TTL; upgrade GTM first",
-        "T6a: respect DNS TTLs (no infinite JVM/pool IP pinning) & re-resolve on socket error; T6b: own & version /health/ready contract",
-    ),
-    (
-        "2. Network & Edge FW\nPeer conditional; pair loss may exceed 25%",
-        "Link/peer: 0–10s+T6a\nFull edge: ~46–150s",
-        "Automated\n(R0/R1 / R3)",
-        "2×2 HA edge FW pairs/tenant; dual-homed F5OS-A LACP LAGs (no STP on r2800, K000152319); FW idle timeouts > LTM/ELB keep-alives & WS ping",
-        "T6a: client retry with backoff/jitter (AT1/AT2); WebSocket ping & reconnect/replay (AT3) so brief drops do not force manual refresh",
-    ),
-    (
-        "3. Tenant LTM HA Pair\nPeer conditional; active VIP at risk",
-        "1 peer: ~3s (T1)+T6a\nBoth: ~46–150s+T6a/b",
-        "Auto (R1/R3)\nManual if no X2B",
-        "Redundant TMM+mgmt HA; MAC masq; VS Immediate Action=Reject (K40554304); Action=Reject; OneConnect+CARP (no WS); SNAT Pool + XFF strip/inject",
-        "T6a: reconnect dropped sockets (AT3/AT2) without manual user re-login; T6b: idempotent writes on HA resets; read trusted XFF position",
-    ),
-    (
-        "4. WAF Tier (AWAF)\nUpgrade conditional; 1 of 3 hosts ~33%",
-        "1–2 WAF: 0–16s+T6a\nTier: ~16s X2A / R3",
-        "Auto (R0–R3)\nManual T5 rollback",
-        "Size S1+2 or W1-3 (single-SSD/host-reboot safety); remote HSL + cloud-init; Trust XFF (K4816); pass ELB sticky cookies; canary ≤25% of each tenant/site cohort",
-        "Co-own canary policy sign-off (7-day staging, K82512024); never rely on AWAF mirroring for AT3 WS; T6a handles socket reconnect cleanly",
-    ),
-    (
-        "5. Internal FW & CFW\nInternal path at risk; CFW HA unverified",
-        "Int FW: ~3–10s\nCFW: TBD (T9, S17)",
-        "Auto HA / R3\n(unbounded if green!)",
-        "Separate int-VIP (H4) from ext-VIP (H3); L7 probes MUST cross logical CFW→ELB→App (no T9C false-green); X2A cannot bypass CFW",
-        "T6b: expose lightweight /health/ready behind CFW so local CFW outage triggers automatic steering; tolerate site failover on CFW loss",
-    ),
-    (
-        "6. Cloud ELB / Ingress\nDrain conditional; ELB HA unverified",
-        "Target/HA: TBD (T10)\nFull ELB: ~46–150s",
-        "Automated\n(measure T10a/b/c)",
-        "Own single AT2 app-node sticky cookie; inject/append own XFF if terminating TLS (preserve upstream XFF); Slow Start + graceful drain",
-        "T6b: implement Pod/VM readiness & preStop drain hooks (Receive Disable / HTTP 503) so rolling app updates stay R0/R1",
-    ),
-    (
-        "7. K8s / VM & Deps\nDrain conditional; worker / host at risk",
-        "Pod/Node/VM: TBD\nApp B1: ~5–16s XD1",
-        "Auto (T11/12 / XD1)\nManual T5 DB/Storage",
-        "Enforce K8s worker & VM host anti-affinity; stable App B VIP (H5) with Action=Reject (K15095) + pre-approved B1→B2 rules (XD1)",
-        "T6b: PDB + preStop; split critical vs optional deps in /health/ready, circuit breakers, external session store (AT2), rolling DB updates",
-    ),
-    (
-        "8. Whole Site / DR\nShared dependency or site loss at risk",
-        "Act/Act: ~46–150s+T6\nPassive: mins–hrs T5",
-        "Auto (R3 Act/Act)\nManual (R4 Passive)",
-        "Size Site 2 r2800 LTM/WAF (S1+2 or W1-3), SNAT Pools, CFW & ELB for 100% 4-tenant DR surge; keep policies & certs synced",
-        "T6b/T5: replicate state within RPO; automate passive-site startup & DB promotion (manual T5 & manual T6a quickly burn 262.8 min/yr)",
-    ),
-]
-# y=1.08, headh=0.38, 8 rows * 0.55 = 4.40 => ends at y=5.86 (clean gap before banner at y=5.96!)
-simple_table(
-    s,
-    [
-        "Layer / 25% assessment",
-        "Longest Outage",
-        "Auto / Manual",
-        "Specific Infrastructure Obligations",
-        "Specific Application Obligations (T6a / T6b)",
-    ],
-    fd_rows,
-    0.38,
-    1.08,
-    [1.82, 1.54, 1.30, 4.06, 3.85],
-    rowh=0.55,
-    fs=7.4,
-    headh=0.38,
-    aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
-)
-add_text(
-    s,
-    "Joint Accountability: Infra prevents false-greens & single-node outages; App teams must engineer automated T6a (client retry/reconnect — avoiding manual user refresh/re-login) & T6b (server session/pool recovery — avoiding manual T5 startup).",
-    0.38,
-    5.96,
-    12.57,
-    0.74,
-    8.9,
-    True,
-    NAVY,
-    PP_ALIGN.CENTER,
-    PALEGREEN,
-    RGBColor(92, 164, 82),
-)
-legend_bar(
-    s,
-    "Key:  H1–H5 = Health layers  •  T1/T5 = HA/Manual  •  T6a/T6b = Client/Server app recovery  •  T9–T12 = Huawei Cloud CFW/ELB/K8s/VM (TBD, Slide 17)  •  X2A/X2B/XD1/X2C = Cross-site patterns  •  R0–R4 = Recovery classes",
-)
-footer(s, 14)
-
-# Slide 15 — End-to-End Implementation Sequence, 6 Guardrails & Cross-Team Gates
+# =============================================================================
+# Slide 10 — Implementation Sequence, Six Guardrails (§15D) & Acceptance Gates
+# =============================================================================
 s = slide()
 title(
     s,
@@ -1024,13 +879,13 @@ title(
     "Execute Phase 0 checklist first, lock RACI + Tier 1/2/3 SLO eligibility, and cut over via parallel r2800 build ahead of Jan 2029 EoTS.",
 )
 phases = [
-    ("0", "Phase 0 checklist:\nmonitors, certs, XFF &\nr2800 RAM/TPS"),
+    ("0", "Phase 0 checklist:\nmonitors, certs, XFF,\nr2800 & T9–T12"),
     ("1", "Lock S1+2/W1-3,\nTier 1/2/3 SLOs &\ncross-team RACI"),
     ("2", "Ext + int L7 VIP\nhealth, AS3 code &\nX-Correlation-ID"),
     ("3", "Specific Prober\nPools & business\nH6 synthetics"),
     ("4", "Pilot App B1→B2\nXD1 recovery &\nretry jitter"),
     ("5", "Parallel r2800\ncanary cutover\n+ instant rollback"),
-    ("6", "Fault-inject &\nprove 99.95% &\n≤25% impact"),
+    ("6", "Fault-inject &\nprove 99.95% &\n≤25% per tenant"),
 ]
 for i, (n, t) in enumerate(phases):
     x = 0.45 + i * 1.82
@@ -1047,7 +902,7 @@ checks = [
     "Business H6 synthetics catch WAF 403s + X-Correlation-ID",
     "App A/B/C/D cascade, XD1 & T6a retry-storm jitter tested",
     "AT1–AT4 sticky, XFF/ELB, SNAT Pool & no-OneConnect WS",
-    "Declarative AS3/WAF + 1-node canary ≤ 25% + 403 runbook",
+    "Declarative AS3/WAF + ≤25% tenant/site canary + 403 runbook",
     "Parallel r2800 LACP (no STP), HSL, cloud-init & rollback",
 ]
 add_text(s, "Cross-team acceptance gates & six operational guardrails (§15D) before claiming Tier-1 99.95%", 0.55, 2.90, 11.5, 0.38, 12.0, True, NAVY, radius=False)
@@ -1074,15 +929,18 @@ legend_bar(
     s,
     "Key:  S1+2/W1-3 = Target WAF tiers  •  H6 = Business synthetic SLO  •  XD1 = App B1→B2  •  AS3 = Declarative F5 config-as-code  •  T6a = Client recovery  •  AT1–AT4 = App classes  •  LACP/STP = L2 link agg/Spanning Tree",
 )
-footer(s, 15)
+footer(s, 10)
 
-# Slide 16 — Appendix A: Recovery Timing Shorthand (T1-T12, incl. T6a/T6b Split)
+
+# =============================================================================
+# Slide 11 — Appendix A: Recovery Timing Shorthand (T1-T12, incl. T6a/T6b)
+# =============================================================================
 s = slide()
 title(
     s,
     "Appendix A — recovery timing shorthand (T1–T12, incl. T6a / T6b)",
-    "Planning categories, not vendor SLAs. Measure RTO = Infra/DNS + T6b (server) + T6a (client). Detailed Huawei Cloud T9–T12 placeholders on Slide 17.",
-    tsize=19.8,
+    "Planning categories, not vendor SLAs. Measure RTO = Infra/DNS + T6b (server) + T6a (client). Full Huawei Cloud T9–T12 behaviour table: Executive Briefing Slide 10.",
+    tsize=19.6,
 )
 rows = [
     ("T1", "BIG-IP HA peer / device failover", "~3s+ detection (Failover.NetTimeoutSec=3) + HA convergence (automated R1)"),
@@ -1094,10 +952,10 @@ rows = [
     ("T6b", "Server-side app & state recovery", "Auto (seconds–~2 min): externalized session lookup, DB/service pool reset, app/state readiness, idempotent reconcile (vs. T5 manual)"),
     ("T7", "Failback", "controlled return to primary (auto-failback default 60s if enabled; prefer controlled failback)"),
     ("T8", "DNS / cache / existing sockets", "behavior modifier (existing TCP sockets stay pinned until reset/timeout), not a duration"),
-    ("T9", "Cloud firewall (CFW) recovery", "TBD (Huawei Cloud — Slide 17): T9A local HA, T9B local path loss, T9C false-green & 2-site common-mode"),
-    ("T10", "Cloud ELB / Ingress recovery", "TBD (Huawei Cloud — Slide 17): T10a backend eject, T10b ELB HA/VIP takeover, T10c entire ELB service loss"),
-    ("T11", "Kubernetes Pod & worker recovery", "TBD (Huawei Cloud — Slide 17): T11a Pod readiness/eject, T11b worker-node eviction/reschedule, T11c CNI/Ingress/CP"),
-    ("T12", "VM / hypervisor recovery", "TBD (Huawei Cloud — Slide 17): T12a VM eject, T12b host HA restart/boot/storage, T12c shared cluster/manual rebuild"),
+    ("T9", "Cloud firewall (CFW) recovery", "TBD (Huawei Cloud — Briefing Slide 10): T9A local HA, T9B local path loss, T9C false-green & 2-site common-mode"),
+    ("T10", "Cloud ELB / Ingress recovery", "TBD (Huawei Cloud — Briefing Slide 10): T10a backend eject, T10b ELB HA/VIP takeover, T10c entire ELB service loss"),
+    ("T11", "Kubernetes Pod & worker recovery", "TBD (Huawei Cloud — Briefing Slide 10): T11a Pod readiness/eject, T11b worker-node eviction/reschedule, T11c CNI/Ingress/CP"),
+    ("T12", "VM / hypervisor recovery", "TBD (Huawei Cloud — Briefing Slide 10): T12a VM eject, T12b host HA restart/boot/storage, T12c shared cluster/manual rebuild"),
 ]
 # y=1.10, headh=0.36, 13 rows * 0.37 = 4.81 => ends at y=6.27 (clean gap before banner at y=6.36!)
 simple_table(
@@ -1126,91 +984,17 @@ add_text(
     PALEGREEN,
     RGBColor(92, 164, 82),
 )
-footer(s, 16)
+footer(s, 11)
 
-# Slide 17 — Appendix B: Private-Cloud Platform Recovery Placeholders (CFW, ELB, Kubernetes & VM — T9-T12)
+
+# =============================================================================
+# Slide 12 — Appendix B: Executive Glossary of Acronyms & Shorthand Codes
+# =============================================================================
 s = slide()
 title(
     s,
-    "Appendix B — private-cloud platform recovery placeholders (T9–T12)",
-    "Huawei on-premises private-cloud timings remain TBD until measured in Phase 0 (§5). Record expected behaviour & p50/p95/p99 separately from F5.",
-    tsize=19.6,
-)
-cloud_ref_rows = [
-    (
-        "T9: Logical CFW Edge\n(T9A / T9B / T9C)",
-        "T9A: 1 HA member\nT9B: Local CFW path\nT9C: False-green / 2-site",
-        "TBD — measure\n(p50/p95/p99)\nHuawei Cloud",
-        "T9A (Auto HA): new flows continue; validate TCP/WS state sync vs. reset (+T6a). T9B: local app unreachable (X2A cannot bypass CFW) → GTM R3 site move. T9C: unbounded outage if L7 probes stop at WAF; validate 2-site control-plane common-mode risk.",
-        "Map physical HA pairs, tenant contexts, NAT/state sync & shared control-plane blast radius across Site 1 & Site 2.",
-    ),
-    (
-        "T10: Cloud ELB / Ingress\n(T10a / T10b / T10c)",
-        "T10a: Backend target\nT10b: ELB HA / VIP\nT10c: Full ELB loss",
-        "TBD — measure\n(p50/p95/p99)\nHuawei Cloud",
-        "T10a (Auto R0/R1): target withdrawn (no DNS change); in-flight resets (+T6a), sticky cookie re-pins to healthy node. T10b (Auto R1): VIP stays up; verify TCP/WS persistence vs. reset. T10c: triggers GTM R3 site move only if H3/H4 L7 probes cross ELB.",
-        "Record probe interval × threshold, withdrawal propagation, sticky/WS HA behaviour, XFF injection & Slow Start drain.",
-    ),
-    (
-        "T11: Kubernetes Platform\n(T11a / T11b / T11c)",
-        "T11a: Pod crash / roll\nT11b: Worker-node loss\nT11c: Ingress / CNI / CP",
-        "TBD — measure\nService vs.\nRedundancy",
-        "T11a (Auto R0/R1): surviving Pods serve traffic (preStop + PDB keeps rolling deploys zero-drop). T11b: service restores on Endpoint/ELB eject (anti-affinity required!); redundancy restores after node-not-ready + eviction + image pull + PVC attach + warmup. T11c: distinguish CP vs. data-plane loss.",
-        "Measure Endpoint→ELB propagation, node-eviction timer, PVC detach/attach & warmup; verify anti-affinity & PDBs.",
-    ),
-    (
-        "T12: VM & Hypervisor\n(T12a / T12b / T12c)",
-        "T12a: Guest / VM crash\nT12b: Host HA restart\nT12c: Cluster / storage",
-        "TBD — measure\nService vs.\nRedundancy",
-        "T12a (Auto R0/R1): ELB ejects dead VM while peer VMs on separate hosts absorb traffic. T12b (Auto R1 service / mins replace): HA restarts VM on healthy host (OS boot + storage attach + warmup + Slow Start). T12c: GTM R3 site move (Tier 1) or manual T5 rebuild/DR (Tier 2).",
-        "Verify VM anti-affinity across physical hosts; measure host HA detection, OS boot, storage re-attach & readiness.",
-    ),
-]
-# y=1.10, headh=0.38, 4 rows * 1.12 = 4.48 => ends at y=5.96 (clean gap before banner at y=6.04!)
-simple_table(
-    s,
-    [
-        "Platform Tier & Codes",
-        "Sub-Scenarios",
-        "Measured Timing",
-        "Expected Behaviour (New vs. In-Flight, Service vs. Redundancy & Auto/Manual)",
-        "Phase 0 Sign-Off Gate (§5)",
-    ],
-    cloud_ref_rows,
-    0.38,
-    1.10,
-    [1.68, 1.88, 1.28, 4.78, 2.95],
-    rowh=1.12,
-    fs=7.6,
-    headh=0.38,
-    aligns=[PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
-)
-add_text(
-    s,
-    "Composition Rule: Report SERVICE restoration (surviving peers absorb load) separately from REDUNDANCY restoration (new Pod/VM ready). Compose only critical-path stages without double-counting overlapping timers, then add T6a & T6b.",
-    0.38,
-    6.04,
-    12.57,
-    0.66,
-    8.5,
-    True,
-    NAVY,
-    PP_ALIGN.CENTER,
-    PALEYELLOW,
-    GOLD,
-)
-legend_bar(
-    s,
-    "Key:  TBD = Measure on Huawei Private Cloud (phase0_discovery_and_signoff_checklist.md §5)  •  PDB = PodDisruptionBudget  •  PVC = Persistent Volume Claim  •  CP = K8s Control Plane  •  X2A = Remote WAF borrow",
-)
-footer(s, 17)
-
-# Slide 18 — Appendix C: Executive Glossary of Acronyms & Shorthand Codes
-s = slide()
-title(
-    s,
-    "Appendix C — executive glossary of acronyms & codes",
-    "Plain-English definitions of every F5, private-cloud, health-layer, timing, topology, and cross-site code used in this deck.",
+    "Appendix B — executive glossary of acronyms & codes",
+    "Plain-English definitions of every F5, private-cloud, health-layer, timing, topology, and cross-site code used across both decks.",
 )
 left_terms = [
     ("GTM / BIG-IP DNS", "Global Traffic Manager — F5 DNS control plane for site selection"),
@@ -1277,7 +1061,7 @@ add_text(
     LIGHT,
     MID,
 )
-footer(s, 18)
+footer(s, 12)
 
 prs.save(OUT)
 print(OUT)

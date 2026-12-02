@@ -158,6 +158,6 @@
 <text x="800" y="786" text-anchor="middle" class="tx" font-size="15.5" font-weight="bold" fill="#073b64">CFW is the logical private-cloud edge across both sites; ELB sits behind it. Physical HA, shared state and alternate routing are not implied.</text>
 
 <!-- Consistent Deck Footer -->
-<text x="58" y="874" class="sub" font-size="13">End-to-end application delivery summary</text>
-<text x="1542" y="874" text-anchor="end" class="sub" font-size="13">Nov 2026  •  3</text>
+<text x="58" y="874" class="sub" font-size="13">End-to-end application delivery — engineering reference appendix</text>
+<text x="1542" y="874" text-anchor="end" class="sub" font-size="13">Dec 2026  •  3 / 12</text>
 </svg>

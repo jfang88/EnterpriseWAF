@@ -151,10 +151,16 @@ Timing shorthand from the assumptions file:
 | **T1** | BIG-IP HA peer/device failover | seconds-scale; approximately 3+ sec peer-loss detection plus network convergence |
 | **T2** | LTM/WAF pool-member detection | commonly around configured monitor timeout; many F5 monitor defaults around 5s interval / 16s timeout |
 | **T3** | Direct GTM monitor detection | commonly much slower; example defaults around 30s interval / 120s timeout |
-| **T4** | DNS/site convergence | health detection + GTM decision + TTL/cache + re-resolution + alternate-site readiness |
-| **T5** | Warm/cold/manual recovery | minutes or longer depending operational procedure |
-| **T6** | Application recovery | retry/reconnect/re-auth/state/replay/reconciliation |
-| **T7** | Failback | controlled restoration to preferred path/site |
+| **T4** | DNS/site convergence | health detection + GTM decision + TTL/cache (`30s` default) + re-resolution + alternate-site readiness |
+| **T5** | Warm/cold/manual server-side & ops recovery | minutes to hours depending on operational procedure (passive startup, manual DB promotion, rollback) |
+| **T6a** | **Client-side** application recovery | **seconds (automated)** retry with backoff/jitter, DNS re-lookup, silent re-auth, WS reconnect/replay — vs. **minutes+ (manual user steps)** if poorly architected |
+| **T6b** | **Server-side** application & state recovery | **seconds to ~1–2 min (automated)** externalized session lookup, DB/service pool reset, warmup, reconciliation (escalates to **`T5`** if manual) |
+| **T7** | Failback | controlled restoration to preferred path/site (~60s auto-failback delay when enabled; prefer controlled failback) |
+| **T8** | DNS cache vs. existing-connection behavior | behavior modifier, not a duration (existing TCP/WS connections stay pinned until reset or timeout) |
+| **T9** | Cloud firewall (CFW) recovery | **TBD / measure (Huawei Cloud):** `T9A` HA member, `T9B` local CFW path loss, `T9C` false-green / 2-site common-mode |
+| **T10** | Cloud ELB / Ingress recovery | **TBD / measure (Huawei Cloud):** `T10a` backend eject, `T10b` ELB HA/VIP takeover, `T10c` whole local ELB loss |
+| **T11** | Kubernetes Pod & worker recovery | **TBD / measure (Huawei Cloud):** `T11a` Pod crash/roll, `T11b` worker-node loss/reschedule, `T11c` CNI/Ingress/control-plane |
+| **T12** | VM & hypervisor recovery | **TBD / measure (Huawei Cloud):** `T12a` VM crash, `T12b` hypervisor host HA restart/boot/storage, `T12c` shared cluster/storage |
 
 These are not guaranteed SLAs.
 

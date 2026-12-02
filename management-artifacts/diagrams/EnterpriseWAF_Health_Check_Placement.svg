@@ -48,6 +48,6 @@
 <text x="800" y="806" text-anchor="middle" class="sub" font-size="14.5">Local tiers fix local failures first (H1/H2); GTM steering signals (H3/H4) prove endpoint reachability; H6 synthetic monitoring measures true 99.95% service availability.</text>
 
 <!-- Consistent Deck Footer -->
-<text x="55" y="874" class="sub" font-size="13">End-to-end application delivery summary</text>
-<text x="1548" y="874" text-anchor="end" class="sub" font-size="13">Nov 2026  •  6</text>
+<text x="55" y="874" class="sub" font-size="13">End-to-end application delivery — engineering reference appendix</text>
+<text x="1548" y="874" text-anchor="end" class="sub" font-size="13">Dec 2026  •  4 / 12</text>
 </svg>

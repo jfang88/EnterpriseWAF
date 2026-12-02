@@ -171,7 +171,7 @@ def footer(s, n, total=10, bg_bar=False):
     )
     add_text(
         s,
-        f"Nov 2026  •  {n} / {total}",
+        f"Dec 2026  •  {n} / {total}",
         11.15,
         7.19,
         1.73,
@@ -360,7 +360,7 @@ add_text(
 )
 legend_bar(
     s,
-    "Reference: Engineering codes (T1–T12, T6a/T6b/T5, H1–H6, AT1–AT4, F5 KBs), App Tiering & RACI matrix are in Speaker Notes and the 18-slide Engineering Reference Appendix.",
+    "Reference: Engineering codes (T1–T12, T6a/T6b/T5, H1–H6, AT1–AT4, F5 KBs), 25% component assessment & RACI are in Speaker Notes and the 12-slide Engineering Reference.",
 )
 footer(s, 1)
 set_notes(
@@ -458,14 +458,14 @@ add_text(
 )
 legend_bar(
     s,
-    "Reference: Six health layers (H1–H6), recovery classes (R0–R4), cross-site patterns (X2A/X2B/XD1), six operational guardrails (§15D) & F5 KBs are in Speaker Notes & Appendix.",
+    "Reference: Six health layers (H1–H6, Ref Slides 3–4), GTM convergence (Ref 5), App B cascade (Ref 6), recovery classes (Ref 7) & cross-site patterns (Ref 8).",
 )
 footer(s, 2)
 set_notes(
     s,
     """SPEAKER NOTES — SLIDE 2 (EXECUTIVE THEME 2: LAYERED HEALTH, PROPORTIONAL RECOVERY & SIX GUARDRAILS)
 
-1. Six Coordinated Health Layers (H1–H6 — see Engineering Reference Appendix Slides 3, 5, 6):
+1. Six Coordinated Health Layers (H1–H6 — see 12-slide Engineering Reference Slides 3–4):
    - H1 (Native HA): Device/peer liveness (LTM/FW/CFW HA failover; BIG-IP Failover.NetTimeoutSec = 3s, K7249/K10095).
    - H2 (Local Member Health): LTM WAF pool & Cloud ELB member monitors (default 5s/16s). Set LTM Action On Service Down = Reject (K15095) and VS Immediate Action On Service Down = Reject/Drop (K40554304) to stop TCP 3-way handshake false-greens.
    - H3 (External Published VIP): GTM L7 health from external-representative prober or authoritative LTM+iQuery. External FW NAT VIPs require Address + Translation in BIG-IP DNS + TCP 4353 iQuery, which automatically disables VS Auto-Discovery (K14707, K9138).
@@ -684,10 +684,10 @@ score_rows = [
     ("Dedicated 3-WAF / tenant (W1-3)", "16 + 24 = 40\n(20 r2800s @ 2/box*)", "Conditional\nTest local user impact", "Very Strong\n(local N-2)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Hardest isolation & N-2;\nhighest box count if 1/box"),
     ("Dedicated 2-WAF / tenant (W1-2)", "16 + 16 = 32\n(16 r2800s @ 2/box*)", "Conditional\n50% capacity loss", "Moderate\n(needs Remote WAF)", "1 WAF: 0–16s + App auto\nMaint+fault: Remote WAF / Site DR", "Saves 8 WAFs vs 3-WAF;\n0 local N-2 on 4/yr upgrades"),
     ("Shared 6-WAF (+2 buffer, S1+2)", "16 + 12 = 28\n(20 r2800s full-box*)", "Conditional\nLimit users per cohort", "Very Strong\n(+2 buffer)", "1–2 WAFs: 0–16s + App auto\nFull tier: Remote WAF / Site move", "Full 24 GB RAM + canary;\nbad global push can > 25%"),
-    ("Shared 4-WAF baseline (S1)", "16 + 8 = 24", "TIGHT (1 node = 25%;\nno canary cushion)", "Strong if peak\n≤ 2 WAFs only", "1 WAF: 0–16s + App auto\nMaint+fault (high load): throttled", "Lowest shared WAF count;\nno +2 rolling/canary margin"),
+    ("Shared 4-WAF baseline (S1)", "16 + 8 = 24", "Conditional (1 of 4 = 25%;\nskew/maint can exceed)", "Strong if peak\n≤ 2 WAFs only", "1 WAF: 0–16s + App auto\nMaint+fault (high load): throttled", "Lowest shared WAF count;\nno +2 rolling/canary margin"),
     ("Preferred 2 + 2 Reserve (W3)", "16 + 20 = 36", "Conditional\nTest reserve use", "Strong\n(if uncontended)", "1–2 WAFs: ~16s via reserve\nContention: Site move / Manual DR", "Dedicated normal path;\nsaves only 4 WAFs; complex"),
-    ("2-Node HA / Asymmetric (W2b/W4a)", "32 / 36", "PARTIAL (0 maint N-2;\nSite 2 fragile in W4a)", "Moderate /\nAsymmetric", "1st WAF: ~3s HA + App auto\nMaint+fault: Remote WAF / Site DR", "Simple HA / 1st WS mirror;\nno canary or horizontal scale"),
-    ("Shared Load Bal + WAF (S2 — OOS)", "4 + 8 = 12", "FAIL (100% —\nall 4 tenants)", "Lowest\nConfidence", "Bad LB/WAF push:\nmins–hrs Manual rollback", "Fewest devices (12);\nbreaks tenant LB & 25% cap"),
+    ("2-Node HA / Asymmetric (W2b/W4a)", "32 / 36", "Conditional / Challenge\n(test active loss; S2 fragile)", "Moderate /\nAsymmetric", "1st WAF: ~3s HA + App auto\nMaint+fault: Remote WAF / Site DR", "Simple HA / 1st WS mirror;\nno canary or horizontal scale"),
+    ("Shared Load Bal + WAF (S2 — OOS)", "4 + 8 = 12", "Fails (100% —\nall 4 tenants at risk)", "Lowest\nConfidence", "Bad LB/WAF push:\nmins–hrs Manual rollback", "Fewest devices (12);\nbreaks tenant LB & 25% cap"),
 ]
 # y=1.26, headh=0.40, 7 rows * 0.64 = 4.48 => ends at y=6.14 (clean gap before banner at y=6.22!)
 simple_table(
@@ -718,7 +718,7 @@ add_text(
 )
 legend_bar(
     s,
-    "Key:  N-2 = Survives 2 simultaneous losses (maint + failure)  •  Tier-1 = Active/Active app (99.95% eligible)  •  OOS = Out of Scope  •  Engineering codes (W1–W4, S1–S2, T1–T12) in Speaker Notes & Appendix",
+    "Key:  N-2 = Survives 2 simultaneous losses (maint + failure)  •  Tier-1 = Active/Active app (99.95% eligible)  •  OOS = Out of Scope  •  Full 12-layer 25% assessment & codes in 12-slide Engineering Reference (Slides 9, 11–12)",
 )
 footer(s, 7)
 set_notes(
@@ -874,12 +874,12 @@ simple_table(
 )
 add_text(
     s,
-    "Example: 600 local users, six virtual WAFs on three hosts, evenly spread. One instance serves 100 (17%). One host serves 200 (33%). The limit is 150 disrupted users. Test the upgrade and host loss separately.",
+    "Illustrative 25% test: 600 local users across 6 virtual WAFs on 3 hosts = 100/instance (17%) vs 200/host (33% > 150-user cap). Test drain vs host loss separately (full 12-layer matrix in Ref Slide 9).",
     0.38,
     6.18,
     12.57,
     0.54,
-    8.5,
+    8.3,
     True,
     NAVY,
     PP_ALIGN.CENTER,
@@ -888,7 +888,7 @@ add_text(
 )
 legend_bar(
     s,
-    "Key:  Tier 1 = Active/Active (99.95% eligible)  •  Tier 2 = Active/Passive Warm DR (99.9–99.5%)  •  TBD = Huawei Cloud timings on Slide 10  •  Full RACI, T1–T12 & KBs in Speaker Notes & 18-slide Appendix",
+    "Key:  Tier 1 = Active/Active (99.95% eligible)  •  Tier 2 = Active/Passive Warm DR (99.9–99.5%)  •  TBD = Huawei Cloud timings on Slide 10  •  Full RACI, T1–T12 & KBs in Speaker Notes & 12-slide Reference",
 )
 footer(s, 9)
 set_notes(
@@ -909,10 +909,10 @@ set_notes(
    - TLS/mTLS certificate lifecycle & expiry automation: F5/Cloud = R (per hop); App/Partner Owner = A.
    - End-to-end H6 business synthetics, X-Correlation-ID & 99.95% SLO reporting: F5/Cloud/App = R; Joint Accountability.
 
-3. Exact Technical Reference Map (Option 2: Primary Deck + Engineering Reference Appendix):
+3. Exact Technical Reference Map (Zero-Overlap Deck Architecture):
    - Phase 0 Day 1–30 executable checklist: enterprise-scenarios/phase0_discovery_and_signoff_checklist.md.
-   - Full fault-domain matrix & 6 operational guardrails: enterprise-scenarios/future_architecture_improvements.md (§15B, §15C, §15D).
-   - 18-slide Engineering Reference Appendix (Architecture Planes, Health Placement H1–H6, GTM Convergence, App B Cascade, Cross-Site X2A/X2B/XD1, Implementation Sequence, Appendix A T1–T12, Appendix B Cloud Platform T9–T12 Placeholders, Appendix C Glossary): management-artifacts/EnterpriseWAF_Engineering_Reference.pptx / .pdf.""",
+   - Full fault-domain matrix, 12-layer 25% assessment & 6 operational guardrails: enterprise-scenarios/future_architecture_improvements.md (§15B, §15C, §15D).
+   - 12-slide Engineering Reference Appendix (non-overlapping companion: Cross-Deck Index, Invariants vs Target, Architecture Planes SVG, H1–H6 Placement SVG, GTM Convergence, App B Cascade, 99.95%/R0–R4, Cross-Site X2A/X2B/XD1, 12-Layer 25% User-Impact Assessment, Phases 0–6 & Guardrails, Appendix A T1–T12, Appendix B Glossary): management-artifacts/EnterpriseWAF_Engineering_Reference.pptx / .pdf.""",
 )
 
 
@@ -991,7 +991,7 @@ add_text(
 )
 legend_bar(
     s,
-    "Key:  TBD = To Be Measured on Huawei Private Cloud (Phase 0 Checklist §5)  •  PDB = PodDisruptionBudget  •  PVC = Persistent Volume Claim  •  T9–T12 sub-codes in Engineering Reference Slides 16–17",
+    "Key:  TBD = To Be Measured on Huawei Private Cloud (Phase 0 Checklist §5)  •  PDB = PodDisruptionBudget  •  PVC = Persistent Volume Claim  •  Full T1–T12 shorthand in Engineering Reference Slide 11",
 )
 footer(s, 10)
 set_notes(

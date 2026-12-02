@@ -1134,7 +1134,7 @@ An earlier paper proposed these **acceptance-test planning bands**, not measured
 
 These values are **not current committed recovery objectives**. Keep them only as candidate benchmarks until business/application owners agree targets.
 
-The current authoritative timing model remains T1-T7 in this file, and measured end-to-end service RTO should replace planning estimates.
+The current authoritative timing model remains T1–T12 (including `T6a`/`T6b` and Huawei Private Cloud `T9`–`T12` `TBD` placeholders) in this file, and measured end-to-end service RTO should replace planning estimates.
 
 ## L3 — older topology-specific timing tables
 
